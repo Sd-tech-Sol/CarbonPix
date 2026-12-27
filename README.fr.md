@@ -61,7 +61,7 @@ Deux familles, traitées à part : les **versions d'une même image** (réduite,
 - **Diaporama et plein écran**, avec zoom, pour les photos et les vidéos.
 - **Albums** : nomme un groupe (« Camping été 2021 ») et tous ses raccourcis prennent ce nom. Renommer le dossier dans l'Explorateur marche aussi. Les originaux gardent leur nom.
 - **Extraits et compilations** : choisis 30 secondes d'une vidéo, mets plusieurs extraits bout à bout. Rien n'est copié : seuls le début et la fin sont notés. Leurs raccourcis demandent ChronoClasseur pour s'ouvrir.
-- **Magazines PDF** : des pages à feuilleter, où les photos JPEG sont placées telles quelles, sans recompression. Le lieu et l'appareil n'y sont pas inscrits. Les photos HEIC et RAW sont converties.
+- **Magazines PDF** : des pages à feuilleter, où les photos JPEG sont placées telles quelles, sans recompression. Les données cachées de lieu et d'appareil n'y sont pas reprises. Les photos HEIC et RAW sont converties.
 
 ## Mémoire et mises à jour
 
