@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.400 --> 00:00:04.835
+Guide one. Install ChronoClasseur, and analyze your first drive.
+
+00:00:05.418 --> 00:00:13.053
+Download one file. Everything is inside, so you can carry it on a USB key to a computer that has no Internet.
+
+00:00:13.638 --> 00:00:21.934
+Double-click it. The app is not code-signed yet, so Windows may ask you to confirm. You can check the published fingerprint first.
+
+00:00:22.651 --> 00:00:28.281
+On first launch, choose whether it may look for updates. Without Internet, just answer no.
+
+00:00:28.737 --> 00:00:35.911
+Then pick a drive or a folder. Subfolders are included. If the drive is encrypted, unlock it first.
+
+00:00:36.364 --> 00:00:42.412
+Start the analysis. Your files are only read: nothing is moved, and nothing is changed.
+
+00:00:42.865 --> 00:00:47.634
+Here they are, in the order they were created. Files made together stay together.
+
+00:00:48.088 --> 00:00:53.281
+Click a photo to see its date, its place, its device, and everything else it says.
+
+00:00:53.733 --> 00:00:59.173
+The analysis is saved on that same drive. Next time, it reopens in a moment.
+
