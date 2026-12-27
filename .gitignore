@@ -1,0 +1,6 @@
+dist/
+.cache/
+*.syso
+exiftool-win.zip
+payload.tar.zst
+__pycache__/

@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Format, vet and unit tests
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet .
+          GOOS=windows go vet -tags installer . 2>&1 | grep -v 'pattern payload' || true
+          go test -race -count=1 .
+      - name: Build the installer
+        run: |
+          sudo apt-get install -y zstd zip unzip >/dev/null
+          ./build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: dist/
+          if-no-files-found: error
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: dist
+      - name: Install, use and uninstall on a real Windows
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python -m pip install -q pillow
+          python tests/windows_smoke.py dist/ChronoClasseur-Installation.exe smoke
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: window
+          path: smoke/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: dist
+      - name: Publish the tested installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          grep -q "const version = \"${TAG#v}\"" main.go
+          (cd dist && sha256sum -c ChronoClasseur-Installation.exe.sha256)
+          awk -v v="## ${TAG#v}" 'index($0,v)==1{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          gh release create "$TAG" dist/ChronoClasseur-Installation.exe dist/ChronoClasseur-Installation.exe.sha256 --title "ChronoClasseur ${TAG#v}" --notes-file notes.md

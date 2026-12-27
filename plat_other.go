@@ -1,0 +1,47 @@
+//go:build !windows
+
+package main
+
+import (
+	"errors"
+	"image"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// Version utilisée seulement pour les tests de développement.
+func hideWindow(c *exec.Cmd)                           {}
+func fileExtra(st fs.FileInfo) (time.Time, bool)       { return time.Time{}, false }
+func fileOwner(p string) string                        { return "" }
+func openFile(p string, reveal bool) error             { return nil }
+func openWindow(url string) error                      { return nil }
+func alert(s string)                                   {}
+func recycle(p string) error                           { return errors.New("non disponible") }
+func shellThumb(p string, sz int) (image.Image, error) { return nil, errors.New("n/a") }
+func roots() []place                                   { return []place{{"/", "/"}, {"Demo drive", os.Getenv("TESTDIR")}} }
+func appData() string                                  { return filepath.Join(os.TempDir(), "cc-data") }
+func systemVolume(p string) bool                       { return os.Getenv("CC_EXT") == "" }
+func picturesDir() string                              { return os.TempDir() }
+
+func special() bool { return false }
+
+func runInstaller(p string) error { return errors.New("non disponible") }
+
+func volumes() []string { return nil }
+
+type linker struct{}
+
+func newLinker() (*linker, error) { return &linker{}, nil }
+func (l *linker) close()          {}
+func (l *linker) makeApp(link string, args []string, desc string, t time.Time) error {
+	os.Remove(link)
+	return os.WriteFile(link, []byte(strings.Join(args, "|")), 0o644)
+}
+func (l *linker) make(link, target, desc string, t time.Time) error {
+	os.Remove(link)
+	return os.Symlink(target, link)
+}
