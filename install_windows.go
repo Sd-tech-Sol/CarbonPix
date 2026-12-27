@@ -106,7 +106,8 @@ func closeRunning(wait time.Duration) bool {
 }
 
 func killApp() {
-	for _, a := range [][]string{{"/f", "/t", "/im", "ChronoClasseur-fenetre.exe"}, {"/f", "/im", "ChronoClasseur.exe", "/fi", fmt.Sprintf("PID ne %d", os.Getpid())}} {
+	// L'application d'abord : sinon elle croirait à une panne de sa fenêtre et ouvrirait un navigateur.
+	for _, a := range [][]string{{"/f", "/im", "ChronoClasseur.exe", "/fi", fmt.Sprintf("PID ne %d", os.Getpid())}, {"/f", "/t", "/im", "ChronoClasseur-fenetre.exe"}} {
 		k := exec.Command("taskkill.exe", a...)
 		hideWindow(k)
 		k.Run()
@@ -240,7 +241,7 @@ func uninstall(silent bool) {
 	os.RemoveAll(appData())
 	c := exec.Command("cmd.exe")
 	c.Dir = os.TempDir()
-	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000, CmdLine: `cmd.exe /c ping -n 4 127.0.0.1 >nul & rmdir /s /q "` + dir + `"`}
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000, CmdLine: `cmd.exe /c ping -n 4 127.0.0.1 >nul & rmdir /s /q "` + dir + `" & rmdir /s /q "` + appData() + `"`}
 	c.Start()
 }
 

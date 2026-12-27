@@ -109,14 +109,15 @@ check("the window opens and draws", os.path.exists(shot) and os.path.getsize(sho
 tasks = subprocess.run(["tasklist"], capture_output=True, text=True, errors="replace").stdout
 check("the bundled window is the one running", "ChronoClasseur-fenetre" in tasks or "ChronoClasseur-fene" in tasks)
 check("app still running", p.poll() is None)
-subprocess.run(["taskkill", "/f", "/im", "ChronoClasseur-fenetre.exe"], capture_output=True)
+subprocess.run(["taskkill", "/im", "ChronoClasseur-fenetre.exe"], capture_output=True)  # same as clicking the X
 for _ in range(30):
     time.sleep(1)
     if p.poll() is not None:
         break
 check("closing the window ends the app", p.poll() is not None)
 
+subprocess.Popen([EXE]); time.sleep(12)  # uninstalling while the app is open
 subprocess.run([EXE, "--desinstaller", "--silencieux"], timeout=60); time.sleep(12)
-check("uninstall removes the program", not os.path.exists(EXE) and not os.path.exists(DATA))
+check("uninstall removes the program", not os.path.exists(EXE) and not os.path.exists(DATA), [d for d in (APP, DATA) if os.path.exists(d)])
 check("uninstall keeps the photos", len(os.listdir(os.path.join(PHOTOS, "Été"))) == 5)
 sys.exit(1 if failed else 0)
