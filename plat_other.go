@@ -22,10 +22,15 @@ func openWindow(url string) error                      { return nil }
 func alert(s string)                                   {}
 func recycle(p string) error                           { return errors.New("non disponible") }
 func shellThumb(p string, sz int) (image.Image, error) { return nil, errors.New("n/a") }
-func roots() []place                                   { return []place{{"/", "/"}, {"Demo drive", os.Getenv("TESTDIR")}} }
-func appData() string                                  { return filepath.Join(os.TempDir(), "cc-data") }
-func systemVolume(p string) bool                       { return os.Getenv("CC_EXT") == "" }
-func picturesDir() string                              { return os.TempDir() }
+func roots() []place {
+	if t := os.Getenv("TESTDIR"); t != "" {
+		return []place{{"Family drive", t}}
+	}
+	return []place{{"/", "/"}}
+}
+func appData() string            { return filepath.Join(os.TempDir(), "cc-data") }
+func systemVolume(p string) bool { return os.Getenv("CC_EXT") == "" }
+func picturesDir() string        { return os.TempDir() }
 
 func special() bool { return false }
 

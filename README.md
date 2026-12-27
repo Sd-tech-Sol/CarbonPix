@@ -19,7 +19,7 @@ then sorts them with shortcuts, without touching the originals. It works without
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff8f70.svg)](LICENSE)
 ![English · Français](https://img.shields.io/badge/EN_·_FR-555)
 
-<img src="docs/images/apercu.webp" alt="The ChronoClasseur window with invented photos: the library, a photo's details, duplicates and shortcut creation" width="100%">
+<img src="docs/images/apercu.webp" alt="The ChronoClasseur library with invented photos, and the details of one photo" width="100%">
 
 [Website](https://sd-tech-sol.github.io/ChronoClasseur/) ·
 [Videos](https://sd-tech-sol.github.io/ChronoClasseur/#videos) ·
@@ -61,7 +61,7 @@ Two families, handled separately: **versions of the same image** (resized, recom
 - **Slideshow and full screen**, with zoom, for photos and videos.
 - **Albums**: name a group (“Camping summer 2021”) and all its shortcuts take that name. Renaming the folder in Explorer works too. Originals keep their names.
 - **Clips and compilations**: pick 30 seconds of a video, play several clips in a row. Nothing is copied: only the start and end are noted. Their shortcuts need ChronoClasseur to open.
-- **PDF magazines**: pages to flip through, where JPEG photos are placed as they are, without recompression. Place and device are left out. HEIC and RAW photos are converted.
+- **PDF magazines**: pages to flip through, where JPEG photos are placed as they are, without recompression. Hidden place and device data is left out. HEIC and RAW photos are converted.
 
 ## Memory and updates
 
@@ -87,4 +87,4 @@ See also [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [CHA
 
 ## License
 
-MIT © 2026 Sébastien Dubé. Bundled components : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). AI-assisted: [AI_ASSISTANCE.md](AI_ASSISTANCE.md). The photos shown are invented.
+MIT © 2026 Sébastien Dubé. Bundled components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). AI-assisted: [AI_ASSISTANCE.md](AI_ASSISTANCE.md). The photos shown are invented.
