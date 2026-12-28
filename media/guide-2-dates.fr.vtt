@@ -3,18 +3,18 @@ WEBVTT
 00:00:00.400 --> 00:00:03.060
 Guide deux. Savoir à quelles dates se fier.
 
-00:00:03.771 --> 00:00:08.262
+00:00:03.770 --> 00:00:08.260
 Chaque date reçoit une de trois cotes : fiable, déduite ou à vérifier.
 
-00:00:08.715 --> 00:00:15.570
+00:00:08.713 --> 00:00:15.568
 Fiable veut dire que l'appareil a inscrit la date et que d'autres indices la confirment. Clique une photo pour voir les raisons.
 
-00:00:16.025 --> 00:00:24.264
-Déduite veut dire que les métadonnées ont disparu. ChronoClasseur se sert alors du nom du fichier, du dossier et des photos voisines.
+00:00:21.522 --> 00:00:29.420
+Déduite veut dire que les métadonnées ont disparu. CarbonPix se sert alors du nom du fichier, du dossier et des photos voisines.
 
-00:00:24.717 --> 00:00:31.937
+00:00:29.873 --> 00:00:37.093
 À vérifier veut dire qu'il n'y a aucun indice solide. Si tu connais la date, corrige-la. Le fichier original ne change pas.
 
-00:00:32.391 --> 00:00:37.502
+00:00:37.546 --> 00:00:42.657
 Tu veux seulement du certain ? Active « Fiables seulement ». Le reste s'écarte.
 
