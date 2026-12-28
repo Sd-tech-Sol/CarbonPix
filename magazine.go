@@ -663,7 +663,7 @@ func writePDF(path string, pages []magPage, by map[int]*Item, o magOpts, prog fu
 	p.printf("<</Type/Catalog/Pages %d 0 R%s>>\nendobj\n", tree, view)
 	info := p.reserve()
 	p.begin(info)
-	p.printf("<</Title%s/Producer(ChronoClasseur)>>\nendobj\n", utf16Str(o.Title))
+	p.printf("<</Title%s/Producer(CarbonPix)>>\nendobj\n", utf16Str(o.Title))
 	at := p.pos
 	p.printf("xref\n0 %d\n0000000000 65535 f \n", len(p.off)+1)
 	for _, x := range p.off {
@@ -703,26 +703,7 @@ func magItems(ids []int) ([]*Item, map[int]*Item) {
 }
 
 // magDir : sur le disque des photos, jamais ailleurs, et ignoré par les analyses suivantes.
-func magDir() (string, error) {
-	base := picturesDir()
-	app.RLock()
-	fs := app.src.folders
-	app.RUnlock()
-	for _, f := range fs {
-		if !systemVolume(f) {
-			base = filepath.VolumeName(f) + string(filepath.Separator)
-			if filepath.VolumeName(f) == "" {
-				base = f
-			}
-			break
-		}
-	}
-	d := filepath.Join(base, "ChronoClasseur - magazines")
-	if e := os.MkdirAll(d, 0o755); e != nil {
-		return "", fmt.Errorf("Impossible d'écrire sur ce disque : %v", e)
-	}
-	return d, saveJSON(d, marker, map[string]string{"app": "magazines"})
-}
+func magDir() (string, error) { return ownDir(appName+" - magazines", "magazines") }
 
 func makeMagazine(o magOpts) {
 	defer app.busy.Store(false)

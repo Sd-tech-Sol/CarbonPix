@@ -208,6 +208,7 @@ func compare(old *index, items []*Item, folders []string) (c changes) {
 		}
 		delete(was, it.path)
 	}
+	fresh = c.renamed(fresh, was)
 	gone := map[id][]string{}
 	for p, r := range was {
 		k := id{strings.ToLower(filepath.Base(p)), r.Size, r.MT}
@@ -220,20 +221,7 @@ func compare(old *index, items []*Item, folders []string) (c changes) {
 			it.From = l[0]
 			gone[k] = l[1:]
 			c.Moved++
-			// Une correction faite à la main suit le fichier déplacé.
-			cacheMu.Lock()
-			if d := app.manual[pkey(l[0])]; d != "" && app.manual[pkey(it.path)] == "" {
-				app.manual[pkey(it.path)] = d
-			}
-			if t := app.titles[pkey(l[0])]; t != "" && app.titles[pkey(it.path)] == "" {
-				app.titles[pkey(it.path)] = t
-			}
-			for j := range app.clips {
-				if app.clips[j].Key == pkey(l[0]) {
-					app.clips[j].Key = pkey(it.path)
-				}
-			}
-			cacheMu.Unlock()
+			followFile(l[0], it.path)
 			continue
 		}
 		it.Chg = "n"
@@ -253,6 +241,65 @@ type changes struct {
 	Changed int      `json:"changed"`
 	Moved   int      `json:"moved"`
 	Gone    []string `json:"gone"`
+}
+
+// followFile fait suivre au nouveau chemin ce qui avait été inscrit à la main : date, album, extraits.
+func followFile(from, to string) {
+	cacheMu.Lock()
+	defer cacheMu.Unlock()
+	a, b := pkey(from), pkey(to)
+	if d := app.manual[a]; d != "" && app.manual[b] == "" {
+		app.manual[b] = d
+	}
+	if t := app.titles[a]; t != "" && app.titles[b] == "" {
+		app.titles[b] = t
+	}
+	for j := range app.clips {
+		if app.clips[j].Key == a {
+			app.clips[j].Key = b
+		}
+	}
+}
+
+// renamed reconnaît un fichier renommé : même taille et même date au centième de microseconde, sans ambiguïté.
+func (c *changes) renamed(fresh []*Item, was map[string]fileRec) (rest []*Item) {
+	type id struct{ s, mt int64 }
+	lost, found := map[id][]string{}, map[id]int{}
+	for p, r := range was {
+		k := id{r.Size, r.MT}
+		lost[k] = append(lost[k], p)
+	}
+	for _, it := range fresh {
+		found[id{it.Size, it.mtime.UnixNano()}]++
+	}
+	for _, it := range fresh {
+		k := id{it.Size, it.mtime.UnixNano()}
+		if l := lost[k]; len(l) == 1 && found[k] == 1 && it.Size > 0 && strings.EqualFold(filepath.Ext(l[0]), filepath.Ext(it.path)) {
+			it.Chg, it.From = "m", l[0]
+			c.Moved++
+			followFile(l[0], it.path)
+			delete(was, l[0])
+			continue
+		}
+		rest = append(rest, it)
+	}
+	return
+}
+
+// brief dit ce qui vient de changer, sans les zéros.
+func (c changes) brief() string {
+	var p []string
+	for _, x := range []struct {
+		n    int
+		a, b string
+	}{{c.Added, "nouveau", "nouveaux"}, {c.Changed, "modifié", "modifiés"}, {c.Moved, "renommé ou déplacé", "renommés ou déplacés"}, {len(c.Gone), "disparu", "disparus"}} {
+		if x.n == 1 {
+			p = append(p, "1 "+x.a)
+		} else if x.n > 1 {
+			p = append(p, fmt.Sprintf("%d %s", x.n, x.b))
+		}
+	}
+	return strings.Join(p, ", ")
 }
 
 func (c changes) text() string {

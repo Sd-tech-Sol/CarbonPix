@@ -7,7 +7,7 @@ Only the latest release is supported.
 ## Reporting a vulnerability
 
 Please do not open a public issue. Use GitHub's private form:
-[Report a vulnerability](https://github.com/Sd-tech-Sol/ChronoClasseur/security/advisories/new).
+[Report a vulnerability](https://github.com/Sd-tech-Sol/CarbonPix/security/advisories/new).
 Use synthetic files only, never your real photos or paths. This is a small volunteer project: expect a first answer within about a week, and no bug bounty.
 
 ## Design summary

@@ -1,4 +1,4 @@
-module chronoclasseur
+module carbonpix
 
 go 1.26.0
 

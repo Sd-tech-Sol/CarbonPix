@@ -50,3 +50,29 @@ func (l *linker) make(link, target, desc string, t time.Time) error {
 	os.Remove(link)
 	return os.Symlink(target, link)
 }
+
+func watchDir(root string, quit chan struct{}, poke func()) {
+	sign := func() (s string) {
+		filepath.WalkDir(root, func(p string, d fs.DirEntry, e error) error {
+			if e == nil && relevant(root, p) {
+				if i, e := d.Info(); e == nil && !d.IsDir() {
+					s += p + i.ModTime().String()
+				}
+			}
+			return nil
+		})
+		return
+	}
+	last := sign()
+	for {
+		select {
+		case <-quit:
+			return
+		case <-time.After(time.Second):
+			if n := sign(); n != last {
+				last = n
+				poke()
+			}
+		}
+	}
+}

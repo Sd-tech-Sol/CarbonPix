@@ -1,6 +1,6 @@
 # Third-party notices
 
-ChronoClasseur itself is MIT-licensed. The installer bundles these independent projects, unmodified:
+CarbonPix itself is MIT-licensed. The installer bundles these independent projects, unmodified:
 
 | Component | Version | Use | License |
 | --- | --- | --- | --- |

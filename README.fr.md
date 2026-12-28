@@ -1,28 +1,28 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" width="96" alt="Logo ChronoClasseur">
+<img src="docs/images/logo.svg" width="96" alt="Logo CarbonPix">
 
-# ChronoClasseur
+# CarbonPix
 
-### Tes fichiers, dans l'ordre où ils ont été créés.
+### La datation au carbone de tes photos et vidéos.
 
 Une application Windows qui retrouve la vraie date de création de tes photos, vidéos et documents,
 puis les classe avec des raccourcis, sans toucher aux originaux. Elle fonctionne sans Internet.
 
-[![Download](https://img.shields.io/github/v/release/Sd-tech-Sol/ChronoClasseur?label=Download&style=for-the-badge&color=ff8f70&logo=windows)](https://github.com/Sd-tech-Sol/ChronoClasseur/releases/latest)
-[![Website](https://img.shields.io/badge/Website-videos_%26_guides-ffc2a8?style=for-the-badge&logo=googlechrome&logoColor=black)](https://sd-tech-sol.github.io/ChronoClasseur/)
-[![Trailer](https://img.shields.io/badge/Trailer-watch-b93f1c?style=for-the-badge&logo=youtube&logoColor=white)](https://sd-tech-sol.github.io/ChronoClasseur/#videos)
+[![Download](https://img.shields.io/github/v/release/Sd-tech-Sol/CarbonPix?label=Download&style=for-the-badge&color=ff8f70&logo=windows)](https://github.com/Sd-tech-Sol/CarbonPix/releases/latest)
+[![Website](https://img.shields.io/badge/Website-videos_%26_guides-ffc2a8?style=for-the-badge&logo=googlechrome&logoColor=black)](https://sd-tech-sol.github.io/CarbonPix/)
+[![Trailer](https://img.shields.io/badge/Trailer-watch-b93f1c?style=for-the-badge&logo=youtube&logoColor=white)](https://sd-tech-sol.github.io/CarbonPix/#videos)
 
-[![CI](https://github.com/Sd-tech-Sol/ChronoClasseur/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/ChronoClasseur/actions/workflows/ci.yml)
+[![CI](https://github.com/Sd-tech-Sol/CarbonPix/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/CarbonPix/actions/workflows/ci.yml)
 ![Windows 10 · 11 x64](https://img.shields.io/badge/Windows-10_·_11_x64-0078d4)
 ![Go · Electron](https://img.shields.io/badge/Go_·_Electron-555)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff8f70.svg)](LICENSE)
 ![English · Français](https://img.shields.io/badge/EN_·_FR-555)
 
-<img src="docs/images/apercu.webp" alt="La fenêtre de ChronoClasseur avec des photos fictives : la bibliothèque, la fiche d'une photo, les doublons et la création des raccourcis" width="100%">
+<img src="docs/images/apercu.webp" alt="La fenêtre de CarbonPix avec des photos fictives : la bibliothèque, la fiche d'une photo, les doublons et la création des raccourcis" width="100%">
 
-[Site web](https://sd-tech-sol.github.io/ChronoClasseur/) ·
-[Vidéos](https://sd-tech-sol.github.io/ChronoClasseur/#videos) ·
+[Site web](https://sd-tech-sol.github.io/CarbonPix/) ·
+[Vidéos](https://sd-tech-sol.github.io/CarbonPix/#videos) ·
 [Installer](#installer) ·
 [Vie privée](PRIVACY.md) ·
 [English](README.md) · **Français**
@@ -36,7 +36,9 @@ puis les classe avec des raccourcis, sans toucher aux originaux. Elle fonctionne
 
 ## Installer
 
-Télécharge `ChronoClasseur-Installation.exe` depuis les [versions publiées](https://github.com/Sd-tech-Sol/ChronoClasseur/releases/latest) et lance-le. Tout est dedans : aucun téléchargement, aucun droit d'administrateur, aucun compte. L'application n'est pas signée : Windows SmartScreen peut demander une confirmation.
+*CarbonPix s'appelait ChronoClasseur jusqu'à la version 1.3. L'installateur reprend tes réglages, tes albums et tes analyses.*
+
+Télécharge `CarbonPix-Installation.exe` depuis les [versions publiées](https://github.com/Sd-tech-Sol/CarbonPix/releases/latest) et lance-le. Tout est dedans : aucun téléchargement, aucun droit d'administrateur, aucun compte. L'application n'est pas signée : Windows SmartScreen peut demander une confirmation.
 
 ## Fiable, déduite ou à vérifier
 
@@ -48,9 +50,23 @@ Télécharge `ChronoClasseur-Installation.exe` depuis les [versions publiées](h
 
 Un filtre n'affiche que les dates fiables, et le classement par date peut ne contenir qu'elles. La fiche de chaque fichier montre les contrôles réussis et les contradictions. « Fiable » ne veut pas dire infaillible : une horloge mal réglée que rien d'autre ne trahit passe inaperçue.
 
+## Une fiche complète pour chaque fichier
+
+Clique une photo ou une vidéo pour voir tout ce qu'elle peut dire, en mots simples :
+
+- **Photos** : définition en mégapixels, taille d'impression, format, qualité JPEG estimée, taux de compression, profondeur de couleur, netteté mesurée, zones brûlées ou bouchées, exposition, objectif et flash.
+- **Vidéos** : définition, cadence exacte, codec avec son profil et son niveau, débit, compression, images clés, profondeur de couleur, HDR et son.
+- **Tout le reste** : les métadonnées brutes au complet, avec un filtre, et l'empreinte SHA-256 sur demande.
+
+La netteté, la qualité JPEG et la compression sont des estimations. « Fiches » enregistre un fichier texte par photo ou vidéo, et un tableau qui les réunit.
+
+## Toujours à jour
+
+Pendant que la fenêtre est ouverte, CarbonPix suit les fichiers ajoutés, modifiés, renommés ou supprimés, puis met à jour la liste et les raccourcis déjà créés. Si l'application était fermée, elle se rattrape quand tu rouvres les résultats. Si beaucoup de fichiers disparaissent d'un coup, ou si un dossier n'est plus lisible, rien ne change sans ta confirmation. Ferme CarbonPix avant de débrancher un disque.
+
 ## Relier les fichiers
 
-ChronoClasseur rapproche les fichiers d'une même série ou d'une même source : numéro de série, identifiants de rafale, de Live Photo et de retouche, signature d'encodage, auteur, lieu, heure et numérotation. Chaque lien est expliqué. Deux téléphones du même modèle sans numéro de série ne peuvent pas être distingués.
+CarbonPix rapproche les fichiers d'une même série ou d'une même source : numéro de série, identifiants de rafale, de Live Photo et de retouche, signature d'encodage, auteur, lieu, heure et numérotation. Chaque lien est expliqué. Deux téléphones du même modèle sans numéro de série ne peuvent pas être distingués.
 
 ## Photos presque pareilles
 
@@ -60,7 +76,7 @@ Deux familles, traitées à part : les **versions d'une même image** (réduite,
 
 - **Diaporama et plein écran**, avec zoom, pour les photos et les vidéos.
 - **Albums** : nomme un groupe (« Camping été 2021 ») et tous ses raccourcis prennent ce nom. Renommer le dossier dans l'Explorateur marche aussi. Les originaux gardent leur nom.
-- **Extraits et compilations** : choisis 30 secondes d'une vidéo, mets plusieurs extraits bout à bout. Rien n'est copié : seuls le début et la fin sont notés. Leurs raccourcis demandent ChronoClasseur pour s'ouvrir.
+- **Extraits et compilations** : choisis 30 secondes d'une vidéo, mets plusieurs extraits bout à bout. Rien n'est copié : seuls le début et la fin sont notés. Leurs raccourcis demandent CarbonPix pour s'ouvrir.
 - **Magazines PDF** : des pages à feuilleter, où les photos JPEG sont placées telles quelles, sans recompression. Les données cachées de lieu et d'appareil n'y sont pas reprises. Les photos HEIC et RAW sont converties.
 
 ## Mémoire et mises à jour

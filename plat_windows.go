@@ -58,7 +58,7 @@ func openFile(p string, reveal bool) error {
 	return windows.ShellExecute(0, u16("open"), u16(p), nil, nil, windows.SW_SHOWNORMAL)
 }
 
-func alert(s string) { windows.MessageBox(0, u16(s), u16("ChronoClasseur"), 0x40) }
+func alert(s string) { windows.MessageBox(0, u16(s), u16("CarbonPix"), 0x40) }
 
 func appPath(exe string) string {
 	for _, r := range []registry.Key{registry.LOCAL_MACHINE, registry.CURRENT_USER} {
@@ -107,7 +107,7 @@ func appData() string {
 	if b == "" {
 		b = os.TempDir()
 	}
-	return filepath.Join(b, "ChronoClasseur")
+	return filepath.Join(b, "CarbonPix")
 }
 
 func systemVolume(p string) bool {
@@ -218,7 +218,7 @@ func (l *linker) close() {
 	runtime.UnlockOSThread()
 }
 
-// makeApp crée un raccourci qui demande quelque chose à ChronoClasseur (jouer un extrait, une compilation).
+// makeApp crée un raccourci qui demande quelque chose à CarbonPix (jouer un extrait, une compilation).
 func (l *linker) makeApp(link string, args []string, desc string, t time.Time) error {
 	exe, e := os.Executable()
 	if e != nil {
@@ -347,4 +347,58 @@ func shellThumb(p string, sz int) (image.Image, error) {
 		im.Pix[i], im.Pix[i+2], im.Pix[i+3] = im.Pix[i+2], im.Pix[i], 255
 	}
 	return im, nil
+}
+
+// watchDir prévient dès qu'un fichier est ajouté, modifié, renommé ou supprimé sous ce dossier.
+func watchDir(root string, quit chan struct{}, poke func()) {
+	h, e := windows.CreateFile(u16(root), windows.FILE_LIST_DIRECTORY, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS|windows.FILE_FLAG_OVERLAPPED, 0)
+	if e != nil {
+		return
+	}
+	defer windows.CloseHandle(h)
+	ev, e := windows.CreateEvent(nil, 1, 0, nil)
+	if e != nil {
+		return
+	}
+	defer windows.CloseHandle(ev)
+	buf := make([]byte, 64<<10)
+	const mask = windows.FILE_NOTIFY_CHANGE_FILE_NAME | windows.FILE_NOTIFY_CHANGE_DIR_NAME | windows.FILE_NOTIFY_CHANGE_LAST_WRITE | windows.FILE_NOTIFY_CHANGE_SIZE
+	for {
+		windows.ResetEvent(ev)
+		ov := &windows.Overlapped{HEvent: ev}
+		var n uint32
+		if e = windows.ReadDirectoryChanges(h, &buf[0], uint32(len(buf)), true, mask, nil, ov, 0); e != nil && e != windows.ERROR_IO_PENDING {
+			return // disque retiré
+		}
+		for {
+			select {
+			case <-quit:
+				windows.CancelIoEx(h, ov)
+				windows.GetOverlappedResult(h, ov, &n, true)
+				return
+			default:
+			}
+			if r, _ := windows.WaitForSingleObject(ev, 500); r == windows.WAIT_OBJECT_0 {
+				break
+			}
+		}
+		if e = windows.GetOverlappedResult(h, ov, &n, false); e != nil && e != windows.ERROR_NOTIFY_ENUM_DIR {
+			return
+		}
+		if n == 0 { // trop de changements à la fois pour les nommer
+			poke()
+			continue
+		}
+		for i := uint32(0); i+12 <= n; {
+			x := (*windows.FileNotifyInformation)(unsafe.Pointer(&buf[i]))
+			nm := windows.UTF16ToString(unsafe.Slice(&x.FileName, x.FileNameLength/2))
+			if relevant(root, filepath.Join(root, nm)) {
+				poke()
+			}
+			if x.NextEntryOffset == 0 {
+				break
+			}
+			i += x.NextEntryOffset
+		}
+	}
 }

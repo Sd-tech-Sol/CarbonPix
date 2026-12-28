@@ -1,12 +1,12 @@
-"""End-to-end check of the real installer on a real Windows: install, analyse, shortcuts, duplicates, magazine, window, uninstall."""
+"""End-to-end check of the real installer on a real Windows: take over from the old name, install, analyse, data sheets, live updates, shortcuts, duplicates, magazine, window, uninstall."""
 import json, os, shutil, subprocess, sys, time, urllib.request as u
 from PIL import Image, ImageDraw
 
 INSTALLER, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 os.makedirs(OUT, exist_ok=True)
 LOCAL = os.environ["LOCALAPPDATA"]
-APP, DATA = os.path.join(LOCAL, "Programs", "ChronoClasseur"), os.path.join(LOCAL, "ChronoClasseur")
-EXE = os.path.join(APP, "ChronoClasseur.exe")
+APP, DATA = os.path.join(LOCAL, "Programs", "CarbonPix"), os.path.join(LOCAL, "CarbonPix")
+EXE = os.path.join(APP, "CarbonPix.exe")
 PHOTOS = os.path.join(os.environ["TEMP"], "Démo photos")
 u.install_opener(u.build_opener(u.ProxyHandler({})))
 failed = []
@@ -46,28 +46,51 @@ photo("Reçues/sans date.jpg", 41)
 shutil.copy2(os.path.join(PHOTOS, "Été", "IMG_0001.jpg"), os.path.join(PHOTOS, "Reçues", "copie.jpg"))
 Image.open(os.path.join(PHOTOS, "Été", "IMG_0003.jpg")).resize((600, 400)).save(os.path.join(PHOTOS, "Reçues", "petite.jpg"), quality=80)
 
-r = subprocess.run([INSTALLER, "--silencieux"], timeout=300)
-check("silent install", r.returncode == 0 and os.path.exists(EXE))
-check("installing again is harmless", subprocess.run([INSTALLER, "--silencieux"], timeout=300).returncode == 0)
+def start(exe, var, base):
+    p = subprocess.Popen([exe], env=dict(os.environ, **{var: base[7:]}))
+    for _ in range(120):
+        try:
+            call(base, "test", "/api/hello"); break
+        except Exception:
+            time.sleep(0.5)
+    return p
 
 B, K = "http://127.0.0.1:8791", "test"
-srv = subprocess.Popen([EXE], env=dict(os.environ, CHRONO_TEST="127.0.0.1:8791"))
-for _ in range(120):
-    try:
-        call(B, K, "/api/hello"); break
-    except Exception:
-        time.sleep(0.5)
 A = lambda p, d=None: call(B, K, p, d)
+
+def prog():
+    with u.urlopen(u.Request(B + "/api/events", headers={"X-Cle": K}), timeout=20) as r:
+        return json.loads(r.readline().decode()[6:])
 
 def wait():
     time.sleep(0.3)
     for _ in range(600):
         if A("/api/busy") is False:
-            with u.urlopen(u.Request(B + "/api/events", headers={"X-Cle": K}), timeout=20) as r:
-                return json.loads(r.readline().decode()[6:])["text"]
+            return prog()["text"]
         time.sleep(0.2)
     raise SystemExit("busy for too long")
 
+# The previous version had another name: its albums and settings must follow.
+OLD = os.path.join(os.environ["TEMP"], "old.exe")
+u.build_opener()  # default proxy-free opener is already installed
+with u.urlopen("https://github.com/Sd-tech-Sol/ChronoClasseur/releases/download/v1.3.1/ChronoClasseur-Installation.exe", timeout=300) as src, open(OLD, "wb") as f:
+    shutil.copyfileobj(src, f)
+subprocess.run([OLD, "--silencieux"], timeout=300)
+OLDAPP = os.path.join(LOCAL, "Programs", "ChronoClasseur")
+srv = start(os.path.join(OLDAPP, "ChronoClasseur.exe"), "CHRONO_TEST", B)
+A("/api/scan", {"folders": [PHOTOS], "visual": True, "mode": "update"}); print("old version:", wait())
+A("/api/title", {"IDs": [i["id"] for i in A("/api/items")["items"] if i["n"] == "IMG_0005.jpg"], "Title": "Ancien album"}); wait()
+
+r = subprocess.run([INSTALLER, "--silencieux"], timeout=300)  # while the old one is still open
+check("old program removed", not os.path.exists(OLDAPP))
+check("old data taken over", not os.path.exists(os.path.join(LOCAL, "ChronoClasseur")) and os.path.exists(os.path.join(DATA, "reglages.json")))
+check("silent install", r.returncode == 0 and os.path.exists(EXE))
+check("installing again is harmless", subprocess.run([INSTALLER, "--silencieux"], timeout=300).returncode == 0)
+
+srv = start(EXE, "CARBON_TEST", B)
+A("/api/scan", {"folders": [PHOTOS], "visual": True, "mode": "open"}); print(wait())
+check("album kept after the change of name", [i.get("ti") for i in A("/api/items")["items"] if i["n"] == "IMG_0005.jpg"] == ["Ancien album"])
+time.sleep(3); wait()
 print(A("/api/browse?path=")["dirs"])
 A("/api/scan", {"folders": [PHOTOS], "visual": True, "mode": "update"}); print(wait())
 items = {i["n"]: i for i in A("/api/items")["items"]}
@@ -86,6 +109,29 @@ links = [os.path.join(d, f) for d, _, fs in os.walk(dest) for f in fs if f.endsw
 album = sorted(l for l in links if "00 - Mes albums" in l or "00 - My albums" in l)
 check("album shortcuts", len(album) == 5, album[:1])
 ps = "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:LNK); [Console]::OutputEncoding=[Text.Encoding]::UTF8; $s.TargetPath"
+o = A("/api/spec?lang=en&id=%d" % items["IMG_0001.jpg"]["id"])
+rows = {x["l"]: x["v"] for c in o["secs"] for x in c["rows"]}
+check("data sheet", rows.get("Resolution", "").startswith("1200 × 800") and "Sharpness" in rows and rows.get("Estimated JPEG quality", "").startswith("90"), o["chips"])
+
+def follows(name, act, ok):
+    n = prog()["rev"]; act()
+    for _ in range(80):
+        time.sleep(0.5)
+        if A("/api/busy") is False and prog()["rev"] != n:
+            break
+    time.sleep(1); msg = wait()
+    check(name, ok({i["n"]: i for i in A("/api/items")["items"]}), msg)
+
+lnk = lambda: [f for _, _, fs in os.walk(dest) for f in fs if f.endswith(".lnk")]
+n0 = len(lnk())
+follows("a new photo appears by itself", lambda: photo("Reçues/20200101_101010.jpg", 77), lambda m: "20200101_101010.jpg" in m and len(lnk()) > n0)
+follows("a renamed photo keeps its album", lambda: os.rename(os.path.join(PHOTOS, "Été", "IMG_0002.jpg"), os.path.join(PHOTOS, "Été", "plage.jpg")), lambda m: m.get("plage.jpg", {}).get("ti") == "Camping été 2021" and "IMG_0002.jpg" not in m)
+os.rename(os.path.join(PHOTOS, "Été", "plage.jpg"), os.path.join(PHOTOS, "Été", "IMG_0002.jpg")); time.sleep(8); wait()
+follows("a deleted photo leaves with its shortcuts", lambda: os.remove(os.path.join(PHOTOS, "Reçues", "20200101_101010.jpg")), lambda m: "20200101_101010.jpg" not in m and len(lnk()) == n0)
+A("/api/sheets", {"IDs": [i["id"] for i in items.values()], "Lang": "fr"}); print(wait())
+sheets = [os.path.join(d, f) for d, _, fs in os.walk(os.path.expanduser("~")) if "CarbonPix - fiches" in d for f in fs if f.endswith((".txt", ".csv"))]
+check("saved data sheets", len(sheets) == 10, len(sheets))
+album = sorted(os.path.join(d, f) for d, _, fs in os.walk(dest) for f in fs if f.endswith(".lnk") and "Camping" in d and "00 - " in d)
 t = subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=dict(os.environ, LNK=album[0]), capture_output=True).stdout.decode("utf-8").strip()
 check("Windows resolves the shortcut to the original", t.lower().endswith("img_0001.jpg") and os.path.exists(t), t)
 check("shortcut carries the real date", time.localtime(os.path.getmtime(album[0]))[:3] == (2021, 7, 18))
@@ -96,20 +142,20 @@ A("/api/magazine", {"IDs": [i["id"] for n, i in items.items() if n.startswith("I
 check("PDF magazine", "Magazine" in msg)
 A("/api/scan", {"folders": [PHOTOS], "visual": True, "mode": "open"}); msg = wait(); print(msg)
 check("reopen without rereading", msg.startswith("Résultats du"))
-srv.kill(); subprocess.run(["taskkill", "/f", "/im", "ChronoClasseur.exe"], capture_output=True); time.sleep(2)
+srv.kill(); subprocess.run(["taskkill", "/f", "/im", "CarbonPix.exe"], capture_output=True); time.sleep(2)
 
 # The real window
 shot = os.path.join(OUT, "window.png")
-p = subprocess.Popen([EXE], env=dict(os.environ, CHRONO_SHOT=shot))
+p = subprocess.Popen([EXE], env=dict(os.environ, CARBON_SHOT=shot))
 for _ in range(60):
     time.sleep(1)
     if os.path.exists(shot) and os.path.getsize(shot) > 5000:
         break
 check("the window opens and draws", os.path.exists(shot) and os.path.getsize(shot) > 5000)
 tasks = subprocess.run(["tasklist"], capture_output=True, text=True, errors="replace").stdout
-check("the bundled window is the one running", "ChronoClasseur-fenetre" in tasks or "ChronoClasseur-fene" in tasks)
+check("the bundled window is the one running", "CarbonPix-fenetre" in tasks or "CarbonPix-fene" in tasks)
 check("app still running", p.poll() is None)
-subprocess.run(["taskkill", "/im", "ChronoClasseur-fenetre.exe"], capture_output=True)  # same as clicking the X
+subprocess.run(["taskkill", "/im", "CarbonPix-fenetre.exe"], capture_output=True)  # same as clicking the X
 for _ in range(30):
     time.sleep(1)
     if p.poll() is not None:

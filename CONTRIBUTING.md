@@ -19,6 +19,8 @@ go test ./...
 | --- | --- |
 | `dates.go`, `trust.go` | Finding a date, then rating it |
 | `scan.go`, `source.go` | Analysis, memory of analyzed sources |
+| `spec.go`, `mp4.go`, `pixels.go`, `sheets.go` | Data sheets: exact video structure, image measurements |
+| `auto.go` | Following changes on the drive |
 | `near.go`, `relations.go` | Nearly identical photos, series and sources |
 | `links.go`, `titles.go` | Shortcuts and albums |
 | `clips.go`, `comps.go`, `magazine.go` | Clips, compilations, PDF magazines |

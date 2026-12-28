@@ -15,7 +15,7 @@ func setupExif() error {
 	base := dataDir
 	for _, r := range base { // Perl supporte mal certains caractères dans son propre chemin
 		if r > 126 {
-			base = filepath.Join(os.Getenv("ProgramData"), "ChronoClasseur")
+			base = filepath.Join(os.Getenv("ProgramData"), "CarbonPix")
 			break
 		}
 	}

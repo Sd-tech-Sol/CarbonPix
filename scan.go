@@ -94,32 +94,38 @@ type Progress struct {
 	Chg    int    `json:"chg"`
 	Play   int    `json:"play"`
 	Mags   int    `json:"mags"`
+	Sheets int    `json:"sheets"`
 	Unread int    `json:"unread"` // éléments illisibles
 }
 
 var app struct {
 	sync.RWMutex
-	items    []*Item
-	rev      int
-	prog     Progress
-	busy     atomic.Bool
-	stop     atomic.Bool
-	skipV    atomic.Bool
-	cache    map[string]cacheEnt
-	links    int
-	unread   []place // nom : raison, path : emplacement
-	chg      changes
-	clips    []Clip
-	play     []*Item // extraits demandés par un raccourci
-	playN    int
-	playList []playReq
-	playName string
-	comps    []Comp
-	magPath  string
-	mags     int
-	src      session
-	titles   map[string]string // chemin -> nom d'album
-	manual   map[string]string // chemin -> date corrigée à la main
+	items     []*Item
+	rev       int
+	prog      Progress
+	busy      atomic.Bool
+	stop      atomic.Bool
+	skipV     atomic.Bool
+	cache     map[string]cacheEnt
+	links     int
+	unread    []place // nom : raison, path : emplacement
+	chg       changes
+	clips     []Clip
+	play      []*Item // extraits demandés par un raccourci
+	playN     int
+	playList  []playReq
+	playName  string
+	comps     []Comp
+	magPath   string
+	mags      int
+	sheetPath string
+	sheets    int
+	good      string         // dernier bilan d'analyse
+	ids       map[string]int // chemin -> numéro, stable pendant toute la session
+	lastID    int
+	src       session
+	titles    map[string]string // chemin -> nom d'album
+	manual    map[string]string // chemin -> date corrigée à la main
 }
 
 type session struct {
@@ -159,7 +165,7 @@ func init() {
 
 var skipDirs = map[string]bool{"$recycle.bin": true, "system volume information": true, "windows": true, "program files": true, "program files (x86)": true, "programdata": true, "appdata": true, "node_modules": true, "recovery": true, "$windows.~bt": true}
 
-const marker = ".chronoclasseur.json"
+const marker = ".carbonpix.json"
 
 // walk parcourt les dossiers et tous leurs sous-dossiers.
 func walk(folders []string, allTypes bool) ([]*Item, map[string]*takeout, []place) {
@@ -184,7 +190,7 @@ func walk(folders []string, allTypes bool) ([]*Item, map[string]*takeout, []plac
 				if p != root && (skipDirs[n] || strings.HasPrefix(n, ".")) {
 					return fs.SkipDir
 				}
-				if _, e := os.Stat(filepath.Join(p, marker)); e == nil {
+				if marked(p) {
 					return fs.SkipDir // répertoire de raccourcis créé par l'application
 				}
 				return nil
@@ -230,12 +236,14 @@ const (
 	modeUpdate = "update" // cherche les changements, réutilise ce qui est connu
 	modeOpen   = "open"   // rouvre les derniers résultats sans relire le disque
 	modeFresh  = "fresh"  // oublie ce qui est connu et relit tout
+	modeAuto   = "auto"   // déclenché par un changement sur le disque
 )
 
 func scan(folders []string, allTypes, visual bool, mode string) {
 	defer app.busy.Store(false)
 	app.stop.Store(false)
 	app.skipV.Store(false)
+	before := progress()
 	setProg("walk", "Recherche des fichiers…", 0, 0)
 	start := time.Now()
 	openStore(folders)
@@ -265,6 +273,19 @@ func scan(folders []string, allTypes, visual bool, mode string) {
 	var chg changes
 	if mode != modeOpen {
 		chg = compare(old, items, folders)
+	}
+	if mode == modeAuto {
+		if app.stop.Load() || chg.Added+chg.Changed+chg.Moved+len(chg.Gone) == 0 {
+			if t := app.good; t != "" {
+				before.Text = t
+			}
+			setProg("done", before.Text, 0, 0)
+			return
+		}
+		if s := suspicious(old, chg, unread); s != "" {
+			setProg("done", s, 0, 0)
+			return
+		}
 	}
 	// --- Métadonnées
 	total := int64(len(items))
@@ -361,6 +382,21 @@ func scan(folders []string, allTypes, visual bool, mode string) {
 		return items[a].path < items[b].path
 	})
 	app.Lock()
+	if app.ids == nil {
+		app.ids = map[string]int{}
+	}
+	for _, it := range items { // un fichier garde son numéro, même déplacé : la fenêtre ne perd pas sa place
+		n := app.ids[it.path]
+		if n == 0 && it.From != "" {
+			n = app.ids[it.From]
+			delete(app.ids, it.From)
+		}
+		if n == 0 {
+			app.lastID++
+			n = app.lastID
+		}
+		it.ID, app.ids[it.path] = n, n
+	}
 	app.items = items
 	app.unread = unread
 	app.chg = chg
@@ -390,6 +426,7 @@ func scan(folders []string, allTypes, visual bool, mode string) {
 		saveIndex()
 		recordSource(folders, items, txt)
 	}
+	app.good = txt
 	setProg("done", txt, total, total)
 }
 

@@ -24,7 +24,8 @@ type linkRec struct {
 }
 type manifest struct {
 	App   string    `json:"app"`
-	Vol   string    `json:"vol"` // lettre du disque au moment de la création
+	Src   string    `json:"src,omitempty"` // dossiers analysés
+	Vol   string    `json:"vol"`           // lettre du disque au moment de la création
 	Links []linkRec `json:"links"`
 }
 
@@ -171,6 +172,7 @@ func buildLinks(o linkOpts) {
 	fail := func(e error) { setProg("error", e.Error(), 0, 0) }
 	app.RLock()
 	items := append([]*Item{}, app.items...)
+	from := app.src.folders
 	app.RUnlock()
 	if !filepath.IsAbs(o.Dest) || filepath.Dir(o.Dest) == filepath.Clean(o.Dest) {
 		fail(errors.New("Choisissez un répertoire, pas la racine d'un disque."))
@@ -420,6 +422,9 @@ func buildLinks(o linkOpts) {
 				} else if j.clip != nil {
 					rec.To += fmt.Sprintf("\x00%.2f\x00%.2f", j.clip.S, j.clip.E)
 				}
+				if j.comp != nil || j.clip != nil {
+					rec.To += "\x00" + appName // ces raccourcis ouvrent l'application : ils changent avec son nom
+				}
 				full := filepath.Join(o.Dest, j.rel)
 				h, ok := have[strings.ToLower(j.rel)]
 				if ok && old.Vol == filepath.VolumeName(o.Dest) && h.To == rec.To && h.At == rec.At {
@@ -466,7 +471,7 @@ func buildLinks(o linkOpts) {
 	close(ch)
 	wg.Wait()
 	sort.Slice(keep, func(a, b int) bool { return keep[a].Rel < keep[b].Rel })
-	if e := writeManifest(o.Dest, &manifest{"ChronoClasseur", filepath.VolumeName(o.Dest), keep}); e != nil {
+	if e := writeManifest(o.Dest, &manifest{App: appName, Src: srcKey(from), Vol: filepath.VolumeName(o.Dest), Links: keep}); e != nil {
 		fail(fmt.Errorf("Raccourcis créés, mais le registre n'a pas pu être enregistré : %v", e))
 		return
 	}
@@ -523,12 +528,18 @@ func dropLink(dest, rel string) {
 
 func readManifest(dest string) *manifest {
 	var m manifest
-	if loadJSON(dest, marker, &m) != nil || m.App != "ChronoClasseur" {
+	if loadJSON(dest, marker, &m) != nil && loadJSON(dest, oldMarker, &m) != nil || m.App != appName && m.App != oldName {
 		return nil
 	}
 	return &m
 }
-func writeManifest(dest string, m *manifest) error { return saveJSON(dest, marker, m) }
+func writeManifest(dest string, m *manifest) error {
+	e := saveJSON(dest, marker, m)
+	if e == nil {
+		os.Remove(filepath.Join(dest, oldMarker))
+	}
+	return e
+}
 
 // ---------- Export ----------
 

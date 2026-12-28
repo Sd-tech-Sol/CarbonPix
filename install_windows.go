@@ -21,7 +21,7 @@ import (
 )
 
 var payload []byte // rempli seulement dans l'installateur
-const uninstKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\ChronoClasseur`
+const uninstKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\CarbonPix`
 
 func english0() bool {
 	l, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetUserDefaultUILanguage").Call()
@@ -36,11 +36,11 @@ func pickLang(fr, en string) string {
 }
 
 func installDir() string {
-	return filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "ChronoClasseur")
+	return filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "CarbonPix")
 }
 
 func shortcuts() []string {
-	return []string{filepath.Join(known(windows.FOLDERID_Desktop), "ChronoClasseur.lnk"), filepath.Join(known(windows.FOLDERID_Programs), "ChronoClasseur.lnk")}
+	return []string{filepath.Join(known(windows.FOLDERID_Desktop), "CarbonPix.lnk"), filepath.Join(known(windows.FOLDERID_Programs), "CarbonPix.lnk")}
 }
 
 func ask(s string, defaultNo bool) bool {
@@ -48,13 +48,13 @@ func ask(s string, defaultNo bool) bool {
 	if defaultNo {
 		flags |= 0x100 // « Annuler » choisi par défaut
 	}
-	r, _ := windows.MessageBox(0, u16(s), u16("ChronoClasseur"), flags)
+	r, _ := windows.MessageBox(0, u16(s), u16("CarbonPix"), flags)
 	return r == 1
 }
 
 // installed retourne la version déjà en place, ou "".
 func installed(dir string) string {
-	if _, e := os.Stat(filepath.Join(dir, "ChronoClasseur.exe")); e != nil {
+	if _, e := os.Stat(filepath.Join(dir, "CarbonPix.exe")); e != nil {
 		return ""
 	}
 	k, e := registry.OpenKey(registry.CURRENT_USER, uninstKey, registry.QUERY_VALUE)
@@ -69,12 +69,14 @@ func installed(dir string) string {
 // question adapte le message à ce qui est déjà installé.
 func question(dir, have string) (string, bool) {
 	switch d := newer(version, have); {
+	case have == "" && fileExists(filepath.Join(oldDir(), oldName+".exe")):
+		return pickLang("CarbonPix remplace ChronoClasseur.\n\nVos réglages, vos albums et vos analyses sont repris. L'ancien programme sera retiré.\n\nContinuer ?", "CarbonPix replaces ChronoClasseur.\n\nYour settings, albums and analyses are kept. The old program will be removed.\n\nContinue?"), false
 	case have == "":
-		return pickLang("Installer ChronoClasseur "+version+" sur cet ordinateur ?\n\nTout est inclus : aucune connexion Internet n'est nécessaire.\nAucun droit d'administrateur n'est demandé.\n\nDossier : ", "Install ChronoClasseur "+version+" on this computer?\n\nEverything is included: no Internet connection is needed.\nNo administrator rights are required.\n\nFolder: ") + dir, false
+		return pickLang("Installer CarbonPix "+version+" sur cet ordinateur ?\n\nTout est inclus : aucune connexion Internet n'est nécessaire.\nAucun droit d'administrateur n'est demandé.\n\nDossier : ", "Install CarbonPix "+version+" on this computer?\n\nEverything is included: no Internet connection is needed.\nNo administrator rights are required.\n\nFolder: ") + dir, false
 	case d > 0:
-		return pickLang("Mettre ChronoClasseur à jour ?\n\nVersion installée : "+have+"\nNouvelle version : "+version+"\n\nVos réglages, vos analyses et vos corrections sont conservés.", "Update ChronoClasseur?\n\nInstalled version: "+have+"\nNew version: "+version+"\n\nYour settings, analyses and corrections are kept."), false
+		return pickLang("Mettre CarbonPix à jour ?\n\nVersion installée : "+have+"\nNouvelle version : "+version+"\n\nVos réglages, vos analyses et vos corrections sont conservés.", "Update CarbonPix?\n\nInstalled version: "+have+"\nNew version: "+version+"\n\nYour settings, analyses and corrections are kept."), false
 	case d == 0:
-		return pickLang("Vous avez déjà cette version de ChronoClasseur ("+version+").\n\nIl n'y a rien à mettre à jour. La réinstaller quand même, pour la réparer ?", "You already have this version of ChronoClasseur ("+version+").\n\nThere is nothing to update. Reinstall it anyway, to repair it?"), true
+		return pickLang("Vous avez déjà cette version de CarbonPix ("+version+").\n\nIl n'y a rien à mettre à jour. La réinstaller quand même, pour la réparer ?", "You already have this version of CarbonPix ("+version+").\n\nThere is nothing to update. Reinstall it anyway, to repair it?"), true
 	}
 	return pickLang("Une version plus récente est déjà installée.\n\nVersion installée : "+have+"\nCet installateur : "+version+"\n\nRevenir à l'ancienne version ?", "A newer version is already installed.\n\nInstalled version: "+have+"\nThis installer: "+version+"\n\nGo back to the older version?"), true
 }
@@ -82,7 +84,7 @@ func question(dir, have string) (string, bool) {
 // closeRunning ferme l'application ouverte, sauf si elle est en plein travail.
 func closeRunning(wait time.Duration) bool {
 	var inst struct{ Host, Token string }
-	if loadJSON(appData(), "instance.json", &inst) == nil && inst.Host != "" {
+	if (loadJSON(appData(), "instance.json", &inst) == nil || loadJSON(oldData(), "instance.json", &inst) == nil) && inst.Host != "" {
 		cl := http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{Proxy: nil}}
 		for end := time.Now().Add(wait); ; time.Sleep(time.Second) {
 			q, _ := http.NewRequest("GET", "http://"+inst.Host+"/api/busy", nil)
@@ -107,7 +109,8 @@ func closeRunning(wait time.Duration) bool {
 
 func killApp() {
 	// L'application d'abord : sinon elle croirait à une panne de sa fenêtre et ouvrirait un navigateur.
-	for _, a := range [][]string{{"/f", "/im", "ChronoClasseur.exe", "/fi", fmt.Sprintf("PID ne %d", os.Getpid())}, {"/f", "/t", "/im", "ChronoClasseur-fenetre.exe"}} {
+	for _, a := range [][]string{{"/f", "/im", "CarbonPix.exe", "/fi", fmt.Sprintf("PID ne %d", os.Getpid())}, {"/f", "/t", "/im", "CarbonPix-fenetre.exe"},
+		{"/f", "/im", oldName + ".exe"}, {"/f", "/t", "/im", oldName + "-fenetre.exe"}} {
 		k := exec.Command("taskkill.exe", a...)
 		hideWindow(k)
 		k.Run()
@@ -130,25 +133,45 @@ func install(silent, update bool) {
 		}
 	}
 	for !closeRunning(20 * time.Second) {
-		if silent || !ask(pickLang("ChronoClasseur est en train de travailler.\n\nAttendez la fin de l'opération, puis cliquez sur OK.", "ChronoClasseur is busy.\n\nWait for it to finish, then click OK."), false) {
+		if silent || !ask(pickLang("CarbonPix est en train de travailler.\n\nAttendez la fin de l'opération, puis cliquez sur OK.", "CarbonPix is busy.\n\nWait for it to finish, then click OK."), false) {
 			return
 		}
 	}
-	pg := startProgress(pickLang("Installation de ChronoClasseur", "Installing ChronoClasseur"), silent)
+	pg := startProgress(pickLang("Installation de CarbonPix", "Installing CarbonPix"), silent)
 	err := unpack(dir, pg.set)
 	if err == nil {
 		err = register(dir)
 	}
+	if err == nil {
+		replaceOld()
+	}
 	pg.stop()
 	if err != nil {
 		if !silent {
-			alert(pickLang("L'installation n'a pas abouti. Si ChronoClasseur est ouvert, fermez-le et recommencez.\n\n", "Installation did not finish. If ChronoClasseur is open, close it and try again.\n\n") + err.Error())
+			alert(pickLang("L'installation n'a pas abouti. Si CarbonPix est ouvert, fermez-le et recommencez.\n\n", "Installation did not finish. If CarbonPix is open, close it and try again.\n\n") + err.Error())
 		}
 		os.Exit(1)
 	}
 	if !silent || update {
-		exec.Command(filepath.Join(dir, "ChronoClasseur.exe")).Start()
+		exec.Command(filepath.Join(dir, "CarbonPix.exe")).Start()
 	}
+}
+
+func oldData() string { return filepath.Join(filepath.Dir(appData()), oldName) }
+func oldDir() string  { return filepath.Join(filepath.Dir(installDir()), oldName) }
+
+// replaceOld reprend les réglages de la version portant l'ancien nom, puis retire son programme.
+func replaceOld() {
+	adopt(oldData(), appData())
+	os.Remove(filepath.Join(appData(), "instance.json"))
+	if !fileExists(filepath.Join(oldDir(), oldName+".exe")) {
+		return
+	}
+	for _, d := range []*windows.KNOWNFOLDERID{windows.FOLDERID_Desktop, windows.FOLDERID_Programs} {
+		os.Remove(filepath.Join(known(d), oldName+".lnk"))
+	}
+	registry.DeleteKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall\`+oldName)
+	os.RemoveAll(oldDir())
 }
 
 func unpack(dir string, step func(done, total int)) error {
@@ -198,7 +221,7 @@ type counter struct {
 func (c *counter) Read(b []byte) (int, error) { n, e := c.r.Read(b); c.n += n; return n, e }
 
 func register(dir string) error {
-	exe := filepath.Join(dir, "ChronoClasseur.exe")
+	exe := filepath.Join(dir, "CarbonPix.exe")
 	l, err := newLinker()
 	if err != nil {
 		return err
@@ -215,7 +238,7 @@ func register(dir string) error {
 		return err
 	}
 	defer k.Close()
-	k.SetStringValue("DisplayName", "ChronoClasseur")
+	k.SetStringValue("DisplayName", "CarbonPix")
 	k.SetStringValue("DisplayVersion", version)
 	k.SetStringValue("DisplayIcon", exe)
 	k.SetStringValue("InstallLocation", dir)
@@ -230,7 +253,7 @@ func uninstall(silent bool) {
 	if !strings.EqualFold(filepath.Dir(exe), dir) {
 		return
 	}
-	if !silent && !ask(pickLang("Désinstaller ChronoClasseur ?\n\nVos fichiers et les raccourcis déjà créés restent en place.", "Uninstall ChronoClasseur?\n\nYour files and the shortcuts already created stay in place."), false) {
+	if !silent && !ask(pickLang("Désinstaller CarbonPix ?\n\nVos fichiers et les raccourcis déjà créés restent en place.", "Uninstall CarbonPix?\n\nYour files and the shortcuts already created stay in place."), false) {
 		return
 	}
 	killApp()
@@ -306,15 +329,15 @@ func bundledWindow(url string) error {
 	if e != nil {
 		return e
 	}
-	w := filepath.Join(filepath.Dir(exe), "moteur", "ChronoClasseur-fenetre.exe")
+	w := filepath.Join(filepath.Dir(exe), "moteur", "CarbonPix-fenetre.exe")
 	if _, e = os.Stat(w); e != nil {
 		return errors.New("moteur absent")
 	}
 	c := exec.Command(w)
-	if os.Getenv("CHRONO_WINE") != "" {
+	if os.Getenv("CARBON_WINE") != "" {
 		c = exec.Command(w, "--no-sandbox", "--disable-gpu", "--in-process-gpu")
 	}
-	c.Env = append(os.Environ(), "CHRONO_URL="+url, "CHRONO_DATA="+filepath.Join(dataDir, "fenetre"))
+	c.Env = append(os.Environ(), "CARBON_URL="+url, "CARBON_DATA="+filepath.Join(dataDir, "fenetre"))
 	if e = c.Start(); e != nil {
 		return e
 	}

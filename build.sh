@@ -15,17 +15,17 @@ P=$(mktemp -d); trap 'rm -rf "$P" payload.tar.zst' EXIT
 mkdir -p "$P/x" "$P/app/moteur"
 tar -xzf "$C/exiftool-$EXIFTOOL.tgz" -C "$P/x"
 rm -f exiftool-win.zip; (cd "$P/x/package/bin" && zip -q -9 -r - .) > exiftool-win.zip
-go run github.com/tc-hib/go-winres@v0.3.3 simply --icon icone.png --manifest gui --arch amd64 --product-name ChronoClasseur \
-  --file-description ChronoClasseur --product-version "$V" --file-version "$V" --original-filename ChronoClasseur.exe
+go run github.com/tc-hib/go-winres@v0.3.3 simply --icon icone.png --manifest gui --arch amd64 --product-name CarbonPix \
+  --file-description CarbonPix --product-version "$V" --file-version "$V" --original-filename CarbonPix.exe
 export GOOS=windows GOARCH=amd64 CGO_ENABLED=0
-go build -trimpath -ldflags "-H windowsgui -s -w" -o "$P/app/ChronoClasseur.exe" .
+go build -trimpath -ldflags "-H windowsgui -s -w" -o "$P/app/CarbonPix.exe" .
 unzip -q "$C/electron-$ELECTRON.zip" -d "$P/app/moteur"
-mv "$P/app/moteur/electron.exe" "$P/app/moteur/ChronoClasseur-fenetre.exe"
+mv "$P/app/moteur/electron.exe" "$P/app/moteur/CarbonPix-fenetre.exe"
 find "$P/app/moteur/locales" -type f ! -name 'fr.pak' ! -name 'en-US.pak' -delete
 rm -f "$P/app/moteur/resources/default_app.asar"
 mkdir -p "$P/app/moteur/resources/app"; cp fenetre/* "$P/app/moteur/resources/app/"
 cp LICENSE THIRD_PARTY_NOTICES.md "$P/app/"
 tar -C "$P/app" --sort=name -cf - . | zstd -q -19 --long=27 -T0 -f -o payload.tar.zst
-go build -trimpath -tags installer -ldflags "-H windowsgui -s -w" -o dist/ChronoClasseur-Installation.exe .
-(cd dist && sha256sum ChronoClasseur-Installation.exe > ChronoClasseur-Installation.exe.sha256)
+go build -trimpath -tags installer -ldflags "-H windowsgui -s -w" -o dist/CarbonPix-Installation.exe .
+(cd dist && sha256sum CarbonPix-Installation.exe > CarbonPix-Installation.exe.sha256)
 ls -l dist

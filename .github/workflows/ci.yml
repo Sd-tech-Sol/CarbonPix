@@ -48,7 +48,7 @@ jobs:
           PYTHONUTF8: "1"
         run: |
           python -m pip install -q pillow
-          python tests/windows_smoke.py dist/ChronoClasseur-Installation.exe smoke
+          python tests/windows_smoke.py dist/CarbonPix-Installation.exe smoke
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -73,9 +73,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           grep -q "const version = \"${TAG#v}\"" main.go
-          (cd dist && sha256sum -c ChronoClasseur-Installation.exe.sha256)
+          (cd dist && sha256sum -c CarbonPix-Installation.exe.sha256)
           awk -v v="## ${TAG#v}" 'index($0,v)==1{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
           # The release may already exist (tag created from the GitHub page, as a pre-release): complete it.
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --prerelease --title "ChronoClasseur ${TAG#v}"
-          gh release upload "$TAG" dist/ChronoClasseur-Installation.exe dist/ChronoClasseur-Installation.exe.sha256
-          gh release edit "$TAG" --title "ChronoClasseur ${TAG#v}" --notes-file notes.md --prerelease=false --latest
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --prerelease --title "CarbonPix ${TAG#v}"
+          gh release upload "$TAG" dist/CarbonPix-Installation.exe dist/CarbonPix-Installation.exe.sha256
+          gh release edit "$TAG" --title "CarbonPix ${TAG#v}" --notes-file notes.md --prerelease=false --latest

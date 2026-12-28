@@ -19,11 +19,11 @@ import (
 
 // Seule adresse que l'application peut joindre, et seulement si l'utilisateur l'a permis.
 var (
-	updateAPI   = "https://api.github.com/repos/Sd-tech-Sol/ChronoClasseur/releases/latest"
-	updateFiles = "https://github.com/Sd-tech-Sol/ChronoClasseur/releases/download/"
+	updateAPI   = "https://api.github.com/repos/Sd-tech-Sol/CarbonPix/releases/latest"
+	updateFiles = "https://github.com/Sd-tech-Sol/CarbonPix/releases/download/"
 )
 
-const installerName = "ChronoClasseur-Installation.exe"
+const installerName = "CarbonPix-Installation.exe"
 
 type updState struct {
 	Current string `json:"current"`
@@ -79,7 +79,7 @@ func fetch(ctx context.Context, url string, limit int64) ([]byte, int, error) {
 	if e != nil {
 		return nil, 0, e
 	}
-	q.Header.Set("User-Agent", "ChronoClasseur")
+	q.Header.Set("User-Agent", "CarbonPix")
 	r, e := http.DefaultClient.Do(q)
 	if e != nil {
 		return nil, 0, e

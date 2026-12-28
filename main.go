@@ -1,4 +1,4 @@
-// ChronoClasseur : classe photos, vidéos et documents par vraie date de création.
+// CarbonPix : classe photos, vidéos et documents par vraie date de création.
 package main
 
 import (
@@ -25,7 +25,7 @@ import (
 //go:embed ui/index.html
 var page []byte
 
-const version = "1.3.1"
+const version = "1.4.0"
 
 type place struct {
 	Name string `json:"name"`
@@ -41,6 +41,7 @@ type settings struct {
 	Gap       int             `json:"gap"`
 	Strict    bool            `json:"strict"`
 	Only      bool            `json:"only"`
+	Auto      string          `json:"auto"`    // "" ou "on" : se tient à jour, "off"
 	Updates   string          `json:"updates"` // "" pas encore demandé, "on", "off"
 	LastCheck string          `json:"lastCheck"`
 	Lang      string          `json:"lang"`
@@ -97,7 +98,9 @@ func storeFor(folders []string) string {
 			if filepath.VolumeName(f) == "" {
 				root = f // développement hors Windows
 			}
-			return filepath.Join(root, "ChronoClasseur - données")
+			d := filepath.Join(root, appName+" - données")
+			adopt(filepath.Join(root, oldName+" - données"), d)
+			return d
 		}
 	}
 	return filepath.Join(dataDir, "analyse")
@@ -154,7 +157,7 @@ func progress() Progress {
 	defer app.RUnlock()
 	p := app.prog
 	p.Rev, p.Count, p.Links, p.Unread = app.rev, len(app.items), app.links, len(app.unread)
-	p.Play, p.Mags = app.playN, app.mags
+	p.Play, p.Mags, p.Sheets = app.playN, app.mags, app.sheets
 	p.Chg = app.chg.Added + app.chg.Changed + app.chg.Moved + len(app.chg.Gone)
 	return p
 }
@@ -166,7 +169,7 @@ func routes(host string) http.Handler {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'")
 		w.Write(page)
 	})
-	m.HandleFunc("GET /api/hello", func(w http.ResponseWriter, r *http.Request) { reply(w, "ChronoClasseur") })
+	m.HandleFunc("GET /api/hello", func(w http.ResponseWriter, r *http.Request) { reply(w, "CarbonPix") })
 	m.HandleFunc("GET /api/events", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		clients.Add(1)
@@ -426,10 +429,14 @@ func routes(host string) http.Handler {
 		}
 		conf.Folders, conf.AllTypes, conf.Visual = q.Folders, q.AllTypes, q.Visual
 		saveJSON(dataDir, "reglages.json", conf)
+		unfollow()
 		go func() {
 			scan(q.Folders, q.AllTypes, q.Visual, q.Mode)
 			if q.Mode != modeOpen {
 				recordDups()
+			}
+			if !app.stop.Load() {
+				follow(q.Folders, q.Mode == modeOpen)
 			}
 		}()
 		reply(w, "ok")
@@ -441,6 +448,16 @@ func routes(host string) http.Handler {
 			defer confMu.Unlock()
 			if q.Updates == "on" || q.Updates == "off" {
 				conf.Updates = q.Updates
+			}
+			was := conf.Auto
+			if q.Auto == "on" || q.Auto == "off" {
+				conf.Auto = q.Auto
+			}
+			if was != conf.Auto {
+				app.RLock()
+				fs := app.src.folders
+				app.RUnlock()
+				go follow(fs, true)
 			}
 			conf.Lang, conf.Theme, conf.Zoom, conf.Only = q.Lang, q.Theme, q.Zoom, q.Only
 			saveJSON(dataDir, "reglages.json", conf)
@@ -620,6 +637,35 @@ func routes(host string) http.Handler {
 		}
 		reply(w, orderedTags(b))
 	})
+	m.HandleFunc("GET /api/spec", func(w http.ResponseWriter, r *http.Request) {
+		it := find(r)
+		if it == nil || it.Cloud {
+			bad(w, "Métadonnées non disponibles.")
+			return
+		}
+		o, e := specOf(it, lang(r.URL.Query().Get("lang")))
+		if e != nil {
+			bad(w, "Lecture impossible : "+e.Error())
+			return
+		}
+		reply(w, o)
+	})
+	m.HandleFunc("POST /api/sheets", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			IDs  []int
+			Lang string
+		}
+		if json.NewDecoder(r.Body).Decode(&q) != nil || len(q.IDs) == 0 {
+			bad(w, "Aucun fichier à documenter.")
+			return
+		}
+		if !app.busy.CompareAndSwap(false, true) {
+			bad(w, "Une opération est déjà en cours.")
+			return
+		}
+		go makeSheets(q.IDs, lang(q.Lang))
+		reply(w, "ok")
+	})
 	m.HandleFunc("GET /thumb", func(w http.ResponseWriter, r *http.Request) {
 		it := find(r)
 		if it == nil {
@@ -656,12 +702,17 @@ func routes(host string) http.Handler {
 			Reveal bool
 			Dest   bool
 			Mag    bool
+			Sheet  bool
 		}
 		json.NewDecoder(r.Body).Decode(&q)
 		p := conf.Dest
 		if q.Mag {
 			app.RLock()
 			p = app.magPath
+			app.RUnlock()
+		} else if q.Sheet {
+			app.RLock()
+			p = app.sheetPath
 			app.RUnlock()
 		} else if q.Dest {
 			if readManifest(p) == nil {
@@ -697,7 +748,7 @@ func routes(host string) http.Handler {
 			return
 		}
 		if c, e := r.Cookie("cle"); (e != nil || c.Value != token) && r.Header.Get("X-Cle") != token {
-			http.Error(w, "Accès refusé. Relancez ChronoClasseur.", 403)
+			http.Error(w, "Accès refusé. Relancez CarbonPix.", 403)
 			return
 		}
 		m.ServeHTTP(w, r)
@@ -756,6 +807,7 @@ func main() {
 		return
 	}
 	dataDir = appData()
+	adopt(filepath.Join(filepath.Dir(dataDir), oldName), dataDir)
 	os.MkdirAll(dataDir, 0o755)
 	// Déjà ouvert ? On rouvre simplement la fenêtre.
 	var inst struct{ Host, Token string }
@@ -799,7 +851,7 @@ func main() {
 	rand.Read(b)
 	token = hex.EncodeToString(b)
 	addr := "127.0.0.1:0"
-	if v := os.Getenv("CHRONO_TEST"); v != "" {
+	if v := os.Getenv("CARBON_TEST"); v != "" {
 		addr, token = v, "test"
 	}
 	ln, e := net.Listen("tcp4", addr)
@@ -812,7 +864,7 @@ func main() {
 	lastSeen.Store(time.Now().Add(120 * time.Second).UnixNano())
 	go autoCheck()
 	go http.Serve(ln, routes(host))
-	if os.Getenv("CHRONO_TEST") == "" {
+	if os.Getenv("CARBON_TEST") == "" {
 		if e := openWindow("http://" + host + "/?cle=" + token); e != nil {
 			alert("Aucun navigateur trouvé pour afficher la fenêtre .")
 			os.Exit(1)
@@ -821,7 +873,7 @@ func main() {
 	// Fenêtre fermée : on quitte, sauf si un travail est en cours.
 	for {
 		time.Sleep(time.Second)
-		if os.Getenv("CHRONO_TEST") != "" || clients.Load() > 0 || app.busy.Load() {
+		if os.Getenv("CARBON_TEST") != "" || clients.Load() > 0 || app.busy.Load() {
 			continue
 		}
 		if time.Since(time.Unix(0, lastSeen.Load())) > 8*time.Second {
