@@ -700,10 +700,10 @@ func buildSpec(it *Item, ts []rawTag, px pixStat, l lang) *specOut {
 		add("Focale", l.num(x, 1)+" mm", n)
 	}
 	if x, ok := t.n("ExposureCompensation"); ok && x != 0 {
-		add("Correction d'exposition", l.num(x, 1)+" IL")
+		add("Correction d'exposition", l.num(x, 1)+" "+l.w("IL"))
 	}
 	if x, ok := t.n("LightValue"); ok {
-		add("Lumière de la scène", l.num(x, 1)+" IL")
+		add("Lumière de la scène", l.num(x, 1)+" "+l.w("IL"))
 	}
 	add("Mode d'exposition", t.s("ExposureProgram"), t.s("ExposureMode"))
 	add("Mesure de la lumière", t.s("MeteringMode"))

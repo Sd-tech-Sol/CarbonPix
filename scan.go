@@ -426,7 +426,10 @@ func scan(folders []string, allTypes, visual bool, mode string) {
 		saveIndex()
 		recordSource(folders, items, txt)
 	}
-	app.good = txt
+	app.good = strings.Split(txt, " · depuis la dernière")[0]
+	if mode == modeAuto {
+		txt = "Mis à jour : " + chg.brief()
+	}
 	setProg("done", txt, total, total)
 }
 
