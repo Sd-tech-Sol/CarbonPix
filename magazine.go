@@ -44,6 +44,8 @@ type magOpts struct {
 	Dark     bool
 	Captions bool
 	All      bool // une seule photo par page
+	Cover    int  // photo choisie pour la couverture et l'icône, 0 : au mieux
+	Desk     bool // raccourci sur le bureau
 }
 
 func ratioOf(it *Item) float64 {
@@ -199,6 +201,11 @@ func layout(items []*Item, o magOpts) []magPage {
 		}
 		if s > bs || bs < 0 && it == items[0] {
 			bs, cover = s, it
+		}
+	}
+	for _, it := range items {
+		if it.ID == o.Cover {
+			cover = it
 		}
 	}
 	title := strings.TrimSpace(o.Title)
@@ -746,6 +753,13 @@ func makeMagazine(o magOpts) {
 	}
 	if miss > 0 {
 		msg += fmt.Sprintf(" · %d photos illisibles laissées de côté", miss)
+	}
+	if o.Desk {
+		if e := deskLink(p, by[pages[0].Boxes[0].ID]); e != nil {
+			msg += " · raccourci du bureau impossible : " + e.Error()
+		} else {
+			msg += " · raccourci sur le bureau"
+		}
 	}
 	app.Lock()
 	app.magPath = p

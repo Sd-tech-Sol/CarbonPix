@@ -117,6 +117,8 @@ func systemVolume(p string) bool {
 
 func known(id *windows.KNOWNFOLDERID) string { p, _ := windows.KnownFolderPath(id, 0); return p }
 
+func desktopDir() string { return known(windows.FOLDERID_Desktop) }
+
 func picturesDir() string {
 	if p := known(windows.FOLDERID_Pictures); p != "" {
 		return p
@@ -195,7 +197,10 @@ func (o *comObj) call(i int, a ...uintptr) error {
 	return nil
 }
 
-type linker struct{ sl, pf *comObj }
+type linker struct {
+	sl, pf *comObj
+	icon   string // image du raccourci, sinon celle de la cible
+}
 
 func newLinker() (*linker, error) {
 	runtime.LockOSThread()
@@ -251,6 +256,9 @@ func (l *linker) write(link, target, args, desc string, t time.Time) error {
 	s(9, filepath.Dir(target))
 	s(7, desc)
 	s(11, args)
+	if l.icon != "" {
+		s(17, l.icon, 0)
+	}
 	p := u16(link)
 	if e := l.pf.call(6, uintptr(unsafe.Pointer(p)), 1); e != nil {
 		return e

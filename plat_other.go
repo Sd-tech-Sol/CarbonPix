@@ -31,6 +31,7 @@ func roots() []place {
 func appData() string            { return filepath.Join(os.TempDir(), "cc-data") }
 func systemVolume(p string) bool { return os.Getenv("CC_EXT") == "" }
 func picturesDir() string        { return os.TempDir() }
+func desktopDir() string         { return os.Getenv("TESTDESK") }
 
 func special() bool { return false }
 
@@ -38,7 +39,7 @@ func runInstaller(p string) error { return errors.New("non disponible") }
 
 func volumes() []string { return nil }
 
-type linker struct{}
+type linker struct{ icon string }
 
 func newLinker() (*linker, error) { return &linker{}, nil }
 func (l *linker) close()          {}

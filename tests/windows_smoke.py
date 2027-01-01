@@ -150,8 +150,25 @@ check("it can be restored from the Recycle Bin", "sans date" in b, b.split())
 check("its shortcuts are gone", not [f for f in lnk() if "sans date" in f])
 r = A("/api/open", {"id": items["IMG_0001.jpg"]["id"], "link": True})
 check("show the shortcut in its folder", not (isinstance(r, dict) and r.get("error")), r)
-A("/api/magazine", {"IDs": [i["id"] for n, i in items.items() if n.startswith("IMG_")], "Title": "Camping été 2021", "Captions": True}); msg = wait(); print(msg)
+A("/api/magazine", {"IDs": [i["id"] for n, i in items.items() if n.startswith("IMG_")], "Title": "Camping été 2021", "Captions": True, "All": True, "Desk": True, "Cover": items["IMG_0004.jpg"]["id"]}); msg = wait(); print(msg)
 check("PDF magazine", "Magazine" in msg)
+ps2 = """[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Drawing
+$l=Join-Path ([Environment]::GetFolderPath('Desktop')) ([string][char]67+'amping '+[char]233+'t'+[char]233+' 2021.lnk')
+$s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $i=$s.IconLocation -replace ',0$',''
+$s.TargetPath; $i; (New-Object System.Drawing.Icon($i,48,48)).ToBitmap().Save($env:OUTP)
+Add-Type -ReferencedAssemblies System.Drawing 'using System;using System.Runtime.InteropServices;public class Sh{[StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]public struct I{public IntPtr h;public int i;public uint a;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)]public string d;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=80)]public string t;}[DllImport("shell32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr SHGetFileInfo(string p,uint a,ref I f,uint c,uint g);}'
+$f=New-Object Sh+I; [void][Sh]::SHGetFileInfo($l,0,[ref]$f,[uint32][Runtime.InteropServices.Marshal]::SizeOf($f),0x100); [System.Drawing.Icon]::FromHandle($f.h).ToBitmap().Save($env:OUTP+'.shell.png')"""
+ico = os.path.join(OUT, "icon.png")
+t = subprocess.run(["powershell", "-NoProfile", "-Command", ps2], env=dict(os.environ, OUTP=ico), capture_output=True)
+o = t.stdout.decode("utf-8", "replace").split("\r\n")
+check("desktop shortcut opens the PDF", o[0].endswith("Camping été 2021.pdf") and os.path.exists(o[0]), o)
+def avg(p, box=None):
+    im = Image.open(p).convert("RGB"); w, h = im.size
+    return im.crop(box or (w // 8, h // 8, w - w // 8, h - h // 8)).resize((1, 1), Image.BOX).getpixel((0, 0))
+want = avg(os.path.join(PHOTOS, "Été", "IMG_0004.jpg"), (250, 50, 950, 750))
+for n, p in (("icon shows the chosen photo", ico), ("Windows draws that photo on the shortcut", ico + ".shell.png")):
+    got = avg(p) if os.path.exists(p) else None
+    check(n, got and max(abs(a - b) for a, b in zip(got, want)) < 16, (got, want, t.stderr.decode("utf-8", "replace")[-300:]))
 A("/api/scan", {"folders": [PHOTOS], "visual": True, "mode": "open"}); msg = wait(); print(msg)
 check("reopen without rereading", msg.startswith("Résultats du"))
 srv.kill(); subprocess.run(["taskkill", "/f", "/im", "CarbonPix.exe"], capture_output=True); time.sleep(2)
