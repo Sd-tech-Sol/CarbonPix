@@ -57,16 +57,19 @@ type Item struct {
 	Dup     int      `json:"dup,omitempty"`
 	Cloud   bool     `json:"cloud,omitempty"`
 
-	Guess    string `json:"guess,omitempty"`
-	Source   string `json:"srcd,omitempty"`
-	Series   int    `json:"ser2,omitempty"`
-	Level    int    `json:"lv"`
-	Chg      string `json:"chg,omitempty"` // n nouveau, c modifié, m déplacé
-	From     string `json:"from,omitempty"`
-	Title    string `json:"ti,omitempty"`
-	Near     int    `json:"near,omitempty"`
-	NearKind string `json:"nk,omitempty"`
-	Best     bool   `json:"best,omitempty"`
+	Guess    string  `json:"guess,omitempty"`
+	Source   string  `json:"srcd,omitempty"`
+	Series   int     `json:"ser2,omitempty"`
+	Level    int     `json:"lv"`
+	Chg      string  `json:"chg,omitempty"` // n nouveau, c modifié, m déplacé
+	From     string  `json:"from,omitempty"`
+	Title    string  `json:"ti,omitempty"`
+	Pos      float64 `json:"pos,omitempty"` // place choisie à la main dans un autre groupe
+	PC       string  `json:"pc,omitempty"`
+	Was      string  `json:"was,omitempty"`
+	Near     int     `json:"near,omitempty"`
+	NearKind string  `json:"nk,omitempty"`
+	Best     bool    `json:"best,omitempty"`
 
 	checks       []check
 	seq, yes, no int
@@ -125,8 +128,9 @@ var app struct {
 	ids       map[string]int // chemin -> numéro, stable pendant toute la session
 	lastID    int
 	src       session
-	titles    map[string]string // chemin -> nom d'album
-	manual    map[string]string // chemin -> date corrigée à la main
+	titles    map[string]string   // chemin -> nom d'album
+	manual    map[string]string   // chemin -> date corrigée à la main
+	places    map[string]placeRec // chemin -> place choisie à la main
 }
 
 type session struct {
@@ -585,6 +589,8 @@ func finish(it *Item, tg Tags) {
 	cacheMu.RLock()
 	s := app.manual[pkey(it.path)]
 	it.Title = app.titles[pkey(it.path)]
+	p := app.places[pkey(it.path)]
+	it.Pos, it.PC, it.Was = p.Pos, p.PC, p.Was
 	cacheMu.RUnlock()
 	if s != "" {
 		if t, e := time.ParseInLocation("2006-01-02T15:04:05", s, it.loc); e == nil {
@@ -1051,6 +1057,7 @@ func loadCache() {
 	cacheMu.Lock()
 	defer cacheMu.Unlock()
 	app.titles = map[string]string{}
+	app.places = map[string]placeRec{}
 	app.clips, app.comps = nil, nil
 	app.cache = map[string]cacheEnt{}
 	app.manual = map[string]string{}
@@ -1068,6 +1075,7 @@ func loadCache() {
 	os.Remove(filepath.Join(storeDir, "cache.gob.gz")) // ancien format
 	loadJSON(storeDir, "corrections.json", &app.manual)
 	loadJSON(storeDir, "albums.json", &app.titles)
+	loadJSON(storeDir, "places.json", &app.places)
 	loadJSON(storeDir, "extraits.json", &app.clips)
 	loadJSON(storeDir, "compilations.json", &app.comps)
 }

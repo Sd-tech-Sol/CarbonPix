@@ -255,6 +255,28 @@ func routes(host string) http.Handler {
 		}
 		reply(w, map[string]bool{"links": false})
 	}
+	m.HandleFunc("POST /api/place", func(w http.ResponseWriter, r *http.Request) {
+		var l []placeAsk
+		if json.NewDecoder(r.Body).Decode(&l) != nil || len(l) == 0 {
+			bad(w, "Demande invalide.")
+			return
+		}
+		// On déplace souvent plusieurs photos de suite : les raccourcis suivent une fois les gestes finis.
+		free := false
+		for i := 0; i < 150 && !free; i++ {
+			if free = app.busy.CompareAndSwap(false, true); !free {
+				time.Sleep(100 * time.Millisecond)
+			}
+		}
+		if !free {
+			bad(w, "Une opération est déjà en cours.")
+			return
+		}
+		setPlaces(l)
+		app.busy.Store(false)
+		linkSoon()
+		reply(w, "ok")
+	})
 	m.HandleFunc("GET /api/clips", func(w http.ResponseWriter, r *http.Request) {
 		app.RLock()
 		its := app.items
@@ -530,6 +552,7 @@ func routes(host string) http.Handler {
 		}
 		defer app.busy.Store(false)
 		app.Lock()
+		was := map[*Item]int64{}
 		ids := map[int]bool{}
 		for _, i := range q.IDs {
 			ids[i] = true
@@ -538,6 +561,7 @@ func routes(host string) http.Handler {
 			if !ids[it.ID] {
 				continue
 			}
+			was[it] = it.CU
 			k := pkey(it.path)
 			var cs []Cand
 			for _, c := range it.cands {
@@ -559,6 +583,7 @@ func routes(host string) http.Handler {
 			finish(it, Tags{})
 			it.M, it.MU, it.MSrc, it.Edited = m, mu, ms, ed
 		}
+		moved := shiftPlaces(was)
 		linkAll(app.items)
 		judgeAll(app.items)
 		sort.SliceStable(app.items, func(a, b int) bool { return app.items[a].CU < app.items[b].CU })
@@ -566,6 +591,9 @@ func routes(host string) http.Handler {
 		app.Unlock()
 		if storeDir != "" {
 			saveJSON(storeDir, "corrections.json", app.manual)
+			if moved {
+				savePlaces()
+			}
 			logEvent("correction", fmt.Sprintf("Date corrigée sur %d fichiers", len(q.IDs)))
 		}
 		reply(w, "ok")

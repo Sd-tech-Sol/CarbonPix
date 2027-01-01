@@ -32,7 +32,7 @@ type manifest struct {
 var moisFR = []string{"", "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"}
 
 var english = map[string]string{"0 - Dates à vérifier": "0 - Dates to check", "1 - Par date de création": "1 - By creation date", "2 - Créés en même temps": "2 - Created together", "3 - Modifiés en même temps": "3 - Modified together",
-	"4 - Par appareil": "4 - By device", "5 - Par lieu": "5 - By place", "6 - Par auteur": "6 - By author", "00 - Mes albums": "00 - My albums", "0 - Dates déduites": "0 - Deduced dates", "(déduite)": "(deduced)", "Fiable": "Reliable", "Déduite": "Deduced", "À vérifier": "To check", "(à vérifier)": "(to check)", "7 - Doublons": "7 - Duplicates", "8 - Même série": "8 - Same series", "9 - Même source": "9 - Same source", "Probablement ": "Probably ", "10 - Presque pareilles": "10 - Nearly identical", "Même image": "Same image", "Prises semblables": "Similar shots", "À garder": "Keep", "11 - Extraits vidéo": "11 - Video clips", "12 - Compilations": "12 - Compilations", "Pays inconnu": "Unknown country", "Liste complète.csv": "Full list.csv",
+	"4 - Par appareil": "4 - By device", "5 - Par lieu": "5 - By place", "6 - Par auteur": "6 - By author", "00 - Mes albums": "00 - My albums", "0 - Dates déduites": "0 - Deduced dates", "(déduite)": "(deduced)", "(placé ici)": "(placed here)", "Fiable": "Reliable", "Déduite": "Deduced", "À vérifier": "To check", "(à vérifier)": "(to check)", "7 - Doublons": "7 - Duplicates", "8 - Même série": "8 - Same series", "9 - Même source": "9 - Same source", "Probablement ": "Probably ", "10 - Presque pareilles": "10 - Nearly identical", "Même image": "Same image", "Prises semblables": "Similar shots", "À garder": "Keep", "11 - Extraits vidéo": "11 - Video clips", "12 - Compilations": "12 - Compilations", "Pays inconnu": "Unknown country", "Liste complète.csv": "Full list.csv",
 	" au ": " to ", " à ": " to ", "%s (%d fichiers)": "%s (%d files)", "Copie %d": "Copy %d", "Créé le ": "Created ", "Classement par date (raccourcis)": "Sorted by date (shortcuts)",
 	"janvier": "January", "février": "February", "mars": "March", "avril": "April", "mai": "May", "juin": "June", "juillet": "July", "août": "August", "septembre": "September", "octobre": "October", "novembre": "November", "décembre": "December"}
 
@@ -71,6 +71,16 @@ func stamp(it *Item, t time.Time, prec int) string {
 		s += " " + L("(à vérifier)")
 	}
 	return s
+}
+
+// placeStamp : un fichier placé à la main se range à côté de son voisin, et son nom le dit.
+func placeStamp(it *Item) string {
+	if it.Pos != 0 {
+		if t, e := time.Parse("2006-01-02T15:04:05", it.PC); e == nil {
+			return dateText(t, pSec) + " " + L("(placé ici)")
+		}
+	}
+	return stamp(it, it.created, it.Prec)
 }
 
 func dateText(t time.Time, prec int) string {
@@ -124,16 +134,17 @@ func chunks(items []*Item, key func(*Item) int64, gap time.Duration) (out [][]*I
 	return
 }
 
-func groupTitle(g []*Item, wallOf func(*Item) string) string {
+// groupTitle : g donne les dates et le lieu, n est le nombre total de fichiers du groupe.
+func groupTitle(g []*Item, wallOf func(*Item) string, n int) string {
 	t := sameTitle(g)
 	if t == "" {
-		return groupDates(g, wallOf)
+		return groupDates(g, wallOf, n)
 	}
 	a, _ := time.Parse("2006-01-02T15:04:05", wallOf(g[0]))
 	return clean(a.Format("2006-01-02 15h04")) + " - " + t
 }
 
-func groupDates(g []*Item, wallOf func(*Item) string) string {
+func groupDates(g []*Item, wallOf func(*Item) string, n int) string {
 	a, _ := time.Parse("2006-01-02T15:04:05", wallOf(g[0]))
 	b, _ := time.Parse("2006-01-02T15:04:05", wallOf(g[len(g)-1]))
 	s := a.Format("2006-01-02 15h04")
@@ -155,7 +166,7 @@ func groupDates(g []*Item, wallOf func(*Item) string) string {
 	if best != "" {
 		s += " - " + best
 	}
-	return clean(fmt.Sprintf(L("%s (%d fichiers)"), s, len(g)))
+	return clean(fmt.Sprintf(L("%s (%d fichiers)"), s, n))
 }
 
 type linkOpts struct {
@@ -237,7 +248,7 @@ func buildLinks(o linkOpts) {
 			add(d, nm, it, it.created)
 		}
 		if it.Title != "" {
-			add(filepath.Join(L("00 - Mes albums"), it.Title), nm, it, it.created)
+			add(filepath.Join(L("00 - Mes albums"), it.Title), name(it, placeStamp(it)), it, it.created)
 		}
 		if o.Trees["check"] && o.Strict && it.Level == lvDeduced {
 			add(filepath.Join(L("0 - Dates déduites"), it.created.Format("2006")), nm, it, it.created)
@@ -261,18 +272,25 @@ func buildLinks(o linkOpts) {
 	}
 	if o.Trees["moments"] {
 		var s []*Item
-		for _, it := range sure {
-			if it.Prec <= pMin {
+		for _, it := range items {
+			if it.Pos != 0 || it.Level >= floor && it.Prec <= pMin {
 				s = append(s, it)
 			}
 		}
-		for _, g := range chunks(s, func(i *Item) int64 { return i.CU }, gap) {
+		for _, g := range chunks(byPlace(s), func(i *Item) int64 { return int64(i.at()) }, gap) {
 			if len(g) < 2 {
 				continue
 			}
-			d := filepath.Join(L("2 - Créés en même temps"), g[0].created.Format("2006"), groupTitle(g, func(i *Item) string { return i.C }))
+			own := ownDates(g)
+			when := func(i *Item) string {
+				if i.Pos != 0 {
+					return i.PC
+				}
+				return i.C
+			}
+			d := filepath.Join(L("2 - Créés en même temps"), when(own[0])[:4], groupTitle(own, when, len(g)))
 			for _, it := range g {
-				add(d, name(it, stamp(it, it.created, it.Prec)), it, it.created)
+				add(d, name(it, placeStamp(it)), it, it.created)
 			}
 		}
 	}
@@ -282,7 +300,7 @@ func buildLinks(o linkOpts) {
 				continue
 			}
 			m0 := time.UnixMilli(g[0].MU)
-			d := filepath.Join(L("3 - Modifiés en même temps"), m0.Format("2006"), groupTitle(g, func(i *Item) string { return i.M }))
+			d := filepath.Join(L("3 - Modifiés en même temps"), m0.Format("2006"), groupTitle(g, func(i *Item) string { return i.M }, len(g)))
 			for _, it := range g {
 				t := time.UnixMilli(it.MU)
 				add(d, name(it, strings.Replace(it.M, "T", " ", 1)[:10]+" "+t.In(it.loc).Format("15h04m05")), it, t)

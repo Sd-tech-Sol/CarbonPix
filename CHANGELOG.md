@@ -6,6 +6,7 @@
 - **Double-click stays in the app**: the photo or video opens in the panel on the right, no longer in another program.
 - **Open folder** and **Show shortcut** for every photo and video, in the panel and with a right-click.
 - **Clips go straight into a compilation**: when a clip is saved, choose an existing compilation or start a new one with it.
+- **Move a photo or video to another group**: drag it next to another one, drop it on an album, or pick the group in a list. It joins the group, its shortcuts and its magazine. Its real date and the original file do not change, and you can undo.
 - **Magazines**: choose the title first, with one photo per page by default, and pick the cover photo. A desktop shortcut can show that photo as its icon.
 - **More duplicates found**: videos that were compressed or resized again, and pictures altered a little more.
 

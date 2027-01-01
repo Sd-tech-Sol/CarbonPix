@@ -62,7 +62,7 @@ func numberTitles(items []*Item) map[int]string {
 		}
 	}
 	out, at := map[int]string{}, map[string]int{}
-	for _, it := range items { // déjà triés par date de création
+	for _, it := range byPlace(items) {
 		if it.Title == "" {
 			continue
 		}

@@ -138,6 +138,16 @@ check("shortcut carries the real date", time.localtime(os.path.getmtime(album[0]
 
 A("/api/delete", {"IDs": [items["copie.jpg"]["id"]], "Permanent": False}); print(wait())
 check("duplicate sent to the Recycle Bin", not os.path.exists(os.path.join(PHOTOS, "Reçues", "copie.jpg")) and os.path.exists(os.path.join(PHOTOS, "Été", "IMG_0001.jpg")))
+# A photo from another day joins a group: shortcuts and magazine follow, the original does not move.
+v, near = items["20190704_153012.jpg"], items["IMG_0002.jpg"]
+A("/api/place", [{"id": v["id"], "pos": near["cu"] + 1, "pc": near["c"], "title": "Camping été 2021"}]); time.sleep(4); print(wait())
+here = [(d, f) for d, _, fs in os.walk(dest) for f in fs if "(placé ici)" in f]
+check("a moved photo joins the album and the moment", len(here) == 2 and all("Camping été 2021" in d and f.startswith("2021-07-18 16h01m00") for d, f in here), here)
+t = subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=dict(os.environ, LNK=os.path.join(*here[0])), capture_output=True).stdout.decode("utf-8").strip() if here else ""
+check("its original stayed in place", t.lower().endswith("20190704_153012.jpg") and os.path.exists(os.path.join(PHOTOS, "Reçues", "20190704_153012.jpg")), t)
+A("/api/place", [{"id": v["id"], "pos": 0, "pc": "", "title": ""}]); time.sleep(4); wait()
+check("and it can go back", not [f for f in lnk() if "(placé ici)" in f])
+
 # A file chosen by hand goes too, even when no copy of it is known; the other files stay.
 one = os.path.join(PHOTOS, "Reçues", "sans date.jpg")
 r = A("/api/delete", {"IDs": [items["sans date.jpg"]["id"]], "Permanent": False}); wait()

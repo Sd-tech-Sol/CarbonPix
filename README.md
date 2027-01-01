@@ -76,6 +76,7 @@ Two families, handled separately: **versions of the same image** (resized, recom
 
 - **Slideshow and full screen**, with zoom, for photos and videos.
 - **Albums**: name a group (“Camping summer 2021”) and all its shortcuts take that name. Renaming the folder in Explorer works too. Originals keep their names.
+- **Move to another group**: drag a photo or video next to another one. It joins that group, its shortcuts and its magazine; the original file stays where it is.
 - **Clips and compilations**: pick 30 seconds of a video, play several clips in a row. Each new clip can go straight into a compilation, or start a new one. Nothing is copied: only the start and end are noted. Their shortcuts need CarbonPix to open.
 - **PDF magazines**: your title and photo on the cover, one photo per page or a varied layout, and pages to flip through. JPEG photos are placed as they are, without recompression. Hidden place and device data is left out. HEIC and RAW photos are converted. A desktop shortcut can show the cover photo as its icon.
 

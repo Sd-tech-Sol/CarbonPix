@@ -254,6 +254,11 @@ func followFile(from, to string) {
 	if t := app.titles[a]; t != "" && app.titles[b] == "" {
 		app.titles[b] = t
 	}
+	if r, ok := app.places[a]; ok {
+		if _, has := app.places[b]; !has {
+			app.places[b] = r
+		}
+	}
 	for j := range app.clips {
 		if app.clips[j].Key == a {
 			app.clips[j].Key = b

@@ -85,6 +85,7 @@ func dayFR(it *Item) string {
 }
 
 func spanFR(g []*Item) string {
+	g = ownDates(g)
 	a, b := dayFR(g[0]), dayFR(g[len(g)-1])
 	if a == b {
 		return a
@@ -705,7 +706,7 @@ func magItems(ids []int) ([]*Item, map[int]*Item) {
 			by[it.ID] = it
 		}
 	}
-	sort.SliceStable(l, func(a, b int) bool { return l[a].CU < l[b].CU })
+	sort.SliceStable(l, func(a, b int) bool { return l[a].at() < l[b].at() })
 	return l, by
 }
 
