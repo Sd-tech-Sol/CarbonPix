@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0
+
+- **Remove any photo or video yourself**: "Delete…" removes the source file and its shortcuts, after a confirmation with a preview. It goes to the Recycle Bin, or is deleted permanently if you choose so. The app warns you when it knows no identical copy.
+- **Double-click stays in the app**: the photo or video opens in the panel on the right, no longer in another program.
+- **Open folder** and **Show shortcut** for every photo and video, in the panel and with a right-click.
+- **Clips go straight into a compilation**: when a clip is saved, choose an existing compilation or start a new one with it.
+- **Magazines**: choose the title first, with one photo per page by default.
+- **More duplicates found**: videos that were compressed or resized again, and pictures altered a little more.
+
+Windows 10 or 11, 64-bit. The installer is not code-signed yet, so SmartScreen may ask you to confirm. Compare its SHA-256 with the `.sha256` file:
+
+```powershell
+Get-FileHash .\CarbonPix-Installation.exe -Algorithm SHA256
+```
+
 ## 1.4.0
 
 **ChronoClasseur is now CarbonPix**: carbon dating for your photos and videos. Settings, albums, clips and analyses are taken over, and the old program is removed.

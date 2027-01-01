@@ -623,7 +623,26 @@ func sameBytes(a, b string) (bool, error) {
 	}
 }
 
-func deleteDups(ids []int, near, permanent bool, dest string) {
+// linkTo trouve le raccourci d'un fichier dans le répertoire créé ; un album passe avant les autres dossiers.
+func linkTo(it *Item, dest string) string {
+	m := readManifest(dest)
+	if it == nil || m == nil {
+		return ""
+	}
+	best, k := "", pkey(it.path)
+	for _, l := range m.Links {
+		if l.To == k && (best == "" || l.Rel < best) && fileExists(filepath.Join(dest, l.Rel)) {
+			best = l.Rel
+		}
+	}
+	if best == "" {
+		return ""
+	}
+	return filepath.Join(dest, best)
+}
+
+// deleteDups supprime des fichiers choisis. Sauf choix fait à la main (free), une copie vérifiée doit rester.
+func deleteDups(ids []int, near, permanent, free bool, dest string) {
 	grp := func(it *Item) int {
 		if near {
 			return it.Near
@@ -640,7 +659,11 @@ func deleteDups(ids []int, near, permanent bool, dest string) {
 	groups := map[int][]*Item{}
 	var todo []*Item
 	for _, it := range app.items {
-		if grp(it) > 0 {
+		if free {
+			if kill[it.ID] {
+				todo = append(todo, it)
+			}
+		} else if grp(it) > 0 {
 			groups[grp(it)] = append(groups[grp(it)], it)
 			if kill[it.ID] {
 				todo = append(todo, it)
@@ -662,6 +685,11 @@ func deleteDups(ids []int, near, permanent bool, dest string) {
 		// Il faut une copie conservée, encore présente et rigoureusement identique.
 		var kept *Item
 		var why error = errors.New("aucune copie à conserver dans ce groupe")
+		if free {
+			if why = stillThere(it); why == nil {
+				kept = &Item{}
+			}
+		}
 		for _, o := range groups[grp(it)] {
 			if kill[o.ID] {
 				continue
@@ -755,6 +783,9 @@ func deleteDups(ids []int, near, permanent bool, dest string) {
 	}
 	recordDups()
 	msg := fmt.Sprintf("%d fichiers supprimés (%s libérés), avec %d raccourcis", len(gone), human(freed), links)
+	if len(gone) == 1 {
+		msg = fmt.Sprintf("1 fichier supprimé (%s libérés), avec %d raccourcis", human(freed), links)
+	}
 	if len(errs) > 0 {
 		msg += fmt.Sprintf(" · %d conservés par prudence — %s", len(errs), strings.Join(errs[:min(3, len(errs))], " ; "))
 	}

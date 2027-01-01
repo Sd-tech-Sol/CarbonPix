@@ -31,7 +31,7 @@ puis les classe avec des raccourcis, sans toucher aux originaux. Elle fonctionne
 
 <table>
 <tr><td width="33%" valign="top"><b>🕰️ La vraie date</b><br>Lit l'EXIF, les vidéos, le GPS, l'XMP et Google Takeout. Sans métadonnées, il croise le nom, le dossier, les photos voisines et l'image elle-même.</td><td width="33%" valign="top"><b>🔗 Des raccourcis, pas de déménagement</b><br>Les originaux restent en place. Un répertoire de raccourcis Windows est créé par date, moment, appareil, lieu et auteur.</td><td width="33%" valign="top"><b>🔍 Toujours le pourquoi</b><br>Chaque date porte sa source et sa fiabilité. Les dates devinées sont marquées, et tu peux les corriger.</td></tr>
-<tr><td width="33%" valign="top"><b>👯 Doublons sous contrôle</b><br>Signalés, jamais supprimés sans ton accord. Comparaison octet par octet avant chaque suppression.</td><td width="33%" valign="top"><b>🌍 Lieux sans Internet</b><br>La ville, la région et le pays viennent d'une base intégrée.</td><td width="33%" valign="top"><b>🔒 Pensé pour les disques chiffrés</b><br>Les données de l'analyse restent sur le disque externe analysé, pas sur l'ordinateur.</td></tr>
+<tr><td width="33%" valign="top"><b>👯 Doublons sous contrôle</b><br>Signalés, jamais supprimés sans ton accord. Les copies identiques sont comparées octet par octet avant de partir. Tu peux aussi retirer n'importe quel fichier à la main, après confirmation.</td><td width="33%" valign="top"><b>🌍 Lieux sans Internet</b><br>La ville, la région et le pays viennent d'une base intégrée.</td><td width="33%" valign="top"><b>🔒 Pensé pour les disques chiffrés</b><br>Les données de l'analyse restent sur le disque externe analysé, pas sur l'ordinateur.</td></tr>
 </table>
 
 ## Installer
@@ -76,8 +76,8 @@ Deux familles, traitées à part : les **versions d'une même image** (réduite,
 
 - **Diaporama et plein écran**, avec zoom, pour les photos et les vidéos.
 - **Albums** : nomme un groupe (« Camping été 2021 ») et tous ses raccourcis prennent ce nom. Renommer le dossier dans l'Explorateur marche aussi. Les originaux gardent leur nom.
-- **Extraits et compilations** : choisis 30 secondes d'une vidéo, mets plusieurs extraits bout à bout. Rien n'est copié : seuls le début et la fin sont notés. Leurs raccourcis demandent CarbonPix pour s'ouvrir.
-- **Magazines PDF** : des pages à feuilleter, où les photos JPEG sont placées telles quelles, sans recompression. Les données cachées de lieu et d'appareil n'y sont pas reprises. Les photos HEIC et RAW sont converties.
+- **Extraits et compilations** : choisis 30 secondes d'une vidéo, mets plusieurs extraits bout à bout. Chaque nouvel extrait peut aller tout de suite dans une compilation, ou en commencer une. Rien n'est copié : seuls le début et la fin sont notés. Leurs raccourcis demandent CarbonPix pour s'ouvrir.
+- **Magazines PDF** : ton titre en couverture, une photo par page ou une mise en page variée, et des pages à feuilleter. Les photos JPEG sont placées telles quelles, sans recompression. Les données cachées de lieu et d'appareil n'y sont pas reprises. Les photos HEIC et RAW sont converties.
 
 ## Mémoire et mises à jour
 

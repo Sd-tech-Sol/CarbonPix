@@ -138,6 +138,18 @@ check("shortcut carries the real date", time.localtime(os.path.getmtime(album[0]
 
 A("/api/delete", {"IDs": [items["copie.jpg"]["id"]], "Permanent": False}); print(wait())
 check("duplicate sent to the Recycle Bin", not os.path.exists(os.path.join(PHOTOS, "Reçues", "copie.jpg")) and os.path.exists(os.path.join(PHOTOS, "Été", "IMG_0001.jpg")))
+# A file chosen by hand goes too, even when no copy of it is known; the other files stay.
+one = os.path.join(PHOTOS, "Reçues", "sans date.jpg")
+r = A("/api/delete", {"IDs": [items["sans date.jpg"]["id"]], "Permanent": False}); wait()
+check("no manual deletion without the explicit choice", os.path.exists(one), r)
+n1 = sum(len(f) for _, _, f in os.walk(PHOTOS))
+A("/api/delete", {"IDs": [items["sans date.jpg"]["id"]], "Permanent": False, "Any": True}); print(wait())
+check("a file chosen by hand goes to the Recycle Bin", not os.path.exists(one) and sum(len(f) for _, _, f in os.walk(PHOTOS)) == n1 - 1)
+b = subprocess.run(["powershell", "-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; (New-Object -ComObject Shell.Application).NameSpace(10).Items() | % { $_.Name }"], capture_output=True).stdout.decode("utf-8", "replace")
+check("it can be restored from the Recycle Bin", "sans date" in b, b.split())
+check("its shortcuts are gone", not [f for f in lnk() if "sans date" in f])
+r = A("/api/open", {"id": items["IMG_0001.jpg"]["id"], "link": True})
+check("show the shortcut in its folder", not (isinstance(r, dict) and r.get("error")), r)
 A("/api/magazine", {"IDs": [i["id"] for n, i in items.items() if n.startswith("IMG_")], "Title": "Camping été 2021", "Captions": True}); msg = wait(); print(msg)
 check("PDF magazine", "Magazine" in msg)
 A("/api/scan", {"folders": [PHOTOS], "visual": True, "mode": "open"}); msg = wait(); print(msg)

@@ -15,7 +15,7 @@ Use synthetic files only, never your real photos or paths. This is a small volun
 | Area | Design |
 | --- | --- |
 | **Local interface** | The app serves its window on `127.0.0.1` with a random port and a random key. Other `Host` headers are refused. |
-| **Originals** | Read-only, except for deletions you confirm. Identical copies are compared byte for byte first, and one file always stays. |
+| **Originals** | Read-only, except for deletions you confirm. In the duplicates view, identical copies are compared byte for byte first and one file always stays. A file you choose by hand can be the only copy: the app says so before you confirm. |
 | **Shortcuts folder** | The app removes only shortcuts listed in its own register. |
 | **Window** | Sandboxed, without Node access; every address other than the app is blocked. |
 | **Updates** | Optional. The installer comes from this repository's releases over HTTPS and is rejected if its SHA-256 differs from the published one. |

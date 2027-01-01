@@ -25,7 +25,7 @@ import (
 //go:embed ui/index.html
 var page []byte
 
-const version = "1.4.0"
+const version = "1.5.0"
 
 type place struct {
 	Name string `json:"name"`
@@ -493,16 +493,17 @@ func routes(host string) http.Handler {
 			IDs       []int
 			Permanent bool
 			Near      bool
+			Any       bool // choix fait à la main, sans exiger qu'une copie reste
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil || len(q.IDs) == 0 {
-			bad(w, "Aucun doublon choisi.")
+			bad(w, "Aucun fichier choisi.")
 			return
 		}
 		if !app.busy.CompareAndSwap(false, true) {
 			bad(w, "Une opération est déjà en cours.")
 			return
 		}
-		go deleteDups(q.IDs, q.Near, q.Permanent, conf.Dest)
+		go deleteDups(q.IDs, q.Near, q.Permanent, q.Any, conf.Dest)
 		reply(w, "ok")
 	})
 	m.HandleFunc("POST /api/setdate", func(w http.ResponseWriter, r *http.Request) {
@@ -701,6 +702,7 @@ func routes(host string) http.Handler {
 			ID     int
 			Reveal bool
 			Dest   bool
+			Link   bool // montrer le raccourci de ce fichier
 			Mag    bool
 			Sheet  bool
 		}
@@ -719,6 +721,12 @@ func routes(host string) http.Handler {
 				bad(w, "Répertoire des raccourcis introuvable. Si le disque est chiffré, déverrouillez-le d'abord.")
 				return
 			}
+		} else if q.Link {
+			if p = linkTo(byID(q.ID), conf.Dest); p == "" {
+				bad(w, "Ce fichier n'a pas encore de raccourci. Cliquez d'abord sur « Créer les raccourcis ».")
+				return
+			}
+			q.Reveal = true
 		} else {
 			it := byID(q.ID)
 			if it == nil || it.Kind == "autre" && !q.Reveal {

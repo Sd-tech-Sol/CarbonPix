@@ -120,7 +120,8 @@ var app struct {
 	mags      int
 	sheetPath string
 	sheets    int
-	good      string         // dernier bilan d'analyse
+	good      string // dernier bilan d'analyse
+	warned    bool
 	ids       map[string]int // chemin -> numéro, stable pendant toute la session
 	lastID    int
 	src       session
@@ -276,13 +277,14 @@ func scan(folders []string, allTypes, visual bool, mode string) {
 	}
 	if mode == modeAuto {
 		if app.stop.Load() || chg.Added+chg.Changed+chg.Moved+len(chg.Gone) == 0 {
-			if t := app.good; t != "" {
-				before.Text = t
+			if app.warned && app.good != "" {
+				before.Text, app.warned = app.good, false
 			}
 			setProg("done", before.Text, 0, 0)
 			return
 		}
 		if s := suspicious(old, chg, unread); s != "" {
+			app.warned = true
 			setProg("done", s, 0, 0)
 			return
 		}

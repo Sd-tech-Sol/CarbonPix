@@ -67,7 +67,7 @@ func colorGap(a, b *Look) float64 {
 func lookAll(items []*Item, known bool) {
 	var todo []*Item
 	for _, it := range items {
-		if it.Kind != "photo" || it.Cloud || it.Size == 0 {
+		if it.Kind != "photo" && it.Kind != "video" || it.Cloud || it.Size == 0 {
 			continue
 		}
 		if e, ok := cacheGet(pkey(it.path)); ok && e.Look.Done && fresh(e, it) {
@@ -114,9 +114,41 @@ const (
 	nearShot    = "s" // prises très semblables, à quelques instants d'intervalle
 )
 
+const maxHash = 18 // sur 256 : deux images sans rapport sont vers 128
+
+// sameLength : deux versions d'une vidéo ont la même durée, à une poussière près.
+func sameLength(a, b *Item) bool {
+	if a.Kind != b.Kind {
+		return false
+	}
+	if a.Kind != "video" {
+		return true
+	}
+	x, y := seconds(a.Dur), seconds(b.Dur)
+	return x >= 1 && y >= 1 && math.Abs(x-y) <= 0.4+0.01*max(x, y)
+}
+
+// seconds lit une durée telle qu'ExifTool l'écrit : « 24.00 s » ou « 0:01:24 ».
+func seconds(s string) float64 {
+	s = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(s), "(approx)"))
+	if v, ok := strings.CutSuffix(s, " s"); ok {
+		f, _ := strconv.ParseFloat(v, 64)
+		return f
+	}
+	t := 0.0
+	for _, p := range strings.Split(s, ":") {
+		f, e := strconv.ParseFloat(p, 64)
+		if e != nil {
+			return 0
+		}
+		t = t*60 + f
+	}
+	return t
+}
+
 func sameImage(a, b *Look) bool {
 	r := a.Ratio / b.Ratio
-	return r > 0.97 && r < 1.03 && hamming(a.Hash, b.Hash) <= 14 && colorGap(a, b) <= 7
+	return r > 0.97 && r < 1.03 && hamming(a.Hash, b.Hash) <= maxHash && colorGap(a, b) <= 7
 }
 
 func sameShot(a, b *Item) bool {
@@ -164,7 +196,7 @@ func findNear(items []*Item) {
 		}
 		a := &l[i].look
 		for j := i + 1; j < len(l); j++ {
-			if h := hamming(a.Hash, l[j].look.Hash); h <= 14 && sameImage(a, &l[j].look) && !distinctShots(l[i], l[j]) {
+			if h := hamming(a.Hash, l[j].look.Hash); h <= maxHash && sameLength(l[i], l[j]) && sameImage(a, &l[j].look) && !distinctShots(l[i], l[j]) {
 				mu.Lock()
 				edges = append(edges, edge{i, j, float64(h) + colorGap(a, &l[j].look)})
 				mu.Unlock()
@@ -216,7 +248,7 @@ func findNear(items []*Item) {
 		if len(g) > 1 {
 			mark(g, nearVersion)
 		} else if len(g) == 1 {
-			if it := g[0]; it.Conf >= 60 && it.Prec <= pSec {
+			if it := g[0]; it.Kind == "photo" && it.Conf >= 60 && it.Prec <= pSec {
 				single = append(single, it)
 			}
 		}
@@ -248,10 +280,16 @@ func findNear(items []*Item) {
 
 // distinctShots : deux déclenchements séparés du même sujet ne sont pas deux versions d'une image.
 func distinctShots(a, b *Item) bool {
+	if a.Kind == "video" && (a.Device == "") != (b.Device == "") {
+		return false // une copie convertie perd souvent l'appareil et reçoit la date de conversion
+	}
 	return captured(a) && captured(b) && absD(a.created.Sub(b.created)) >= time.Second
 }
 
 func captured(x *Item) bool {
+	if x.Kind == "video" { // une caméra fixe filme des vidéos semblables : la date les distingue
+		return x.Conf >= 40 && x.Prec <= pSec
+	}
 	return x.Device != "" && len(x.cands) > 0 && strings.HasPrefix(x.cands[0].Label, "EXIF : date de prise de vue")
 }
 

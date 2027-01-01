@@ -31,7 +31,7 @@ then sorts them with shortcuts, without touching the originals. It works without
 
 <table>
 <tr><td width="33%" valign="top"><b>🕰️ The real date</b><br>Reads EXIF, video, GPS, XMP and Google Takeout data. Without metadata, it cross-checks the name, the folder, neighbouring photos and the picture itself.</td><td width="33%" valign="top"><b>🔗 Shortcuts, not moves</b><br>Originals stay put. A folder of Windows shortcuts is built by date, moment, device, place and author.</td><td width="33%" valign="top"><b>🔍 Always the why</b><br>Every date shows its source and reliability. Guessed dates are marked, and you can correct them.</td></tr>
-<tr><td width="33%" valign="top"><b>👯 Duplicates under control</b><br>Flagged, never deleted without your say. Compared byte for byte before every deletion.</td><td width="33%" valign="top"><b>🌍 Places without Internet</b><br>City, region and country come from a built-in database.</td><td width="33%" valign="top"><b>🔒 Made for encrypted drives</b><br>Analysis data stays on the external drive being analyzed, not on the computer.</td></tr>
+<tr><td width="33%" valign="top"><b>👯 Duplicates under control</b><br>Flagged, never deleted without your say. Identical copies are compared byte for byte before they go. You can also remove any file by hand, after a confirmation.</td><td width="33%" valign="top"><b>🌍 Places without Internet</b><br>City, region and country come from a built-in database.</td><td width="33%" valign="top"><b>🔒 Made for encrypted drives</b><br>Analysis data stays on the external drive being analyzed, not on the computer.</td></tr>
 </table>
 
 ## Install
@@ -76,8 +76,8 @@ Two families, handled separately: **versions of the same image** (resized, recom
 
 - **Slideshow and full screen**, with zoom, for photos and videos.
 - **Albums**: name a group (“Camping summer 2021”) and all its shortcuts take that name. Renaming the folder in Explorer works too. Originals keep their names.
-- **Clips and compilations**: pick 30 seconds of a video, play several clips in a row. Nothing is copied: only the start and end are noted. Their shortcuts need CarbonPix to open.
-- **PDF magazines**: pages to flip through, where JPEG photos are placed as they are, without recompression. Hidden place and device data is left out. HEIC and RAW photos are converted.
+- **Clips and compilations**: pick 30 seconds of a video, play several clips in a row. Each new clip can go straight into a compilation, or start a new one. Nothing is copied: only the start and end are noted. Their shortcuts need CarbonPix to open.
+- **PDF magazines**: your title on the cover, one photo per page or a varied layout, and pages to flip through. JPEG photos are placed as they are, without recompression. Hidden place and device data is left out. HEIC and RAW photos are converted.
 
 ## Memory and updates
 
