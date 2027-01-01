@@ -313,7 +313,7 @@ func story(it *Item, tg Tags) [][2]string {
 }
 
 func seriesTitle(g []*Item) string {
-	t := groupTitle(g, func(i *Item) string { return i.C })
+	t := groupTitle(g, func(i *Item) string { return i.C }, len(g))
 	if d := g[0].Device; d != "" && sameTitle(g) == "" {
 		return clean(d) + " - " + t
 	}
